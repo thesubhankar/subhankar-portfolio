@@ -4137,29 +4137,9 @@ function getCategoryBrandSvg(catName) {
     </svg>`;
 }
 
-const OFFICIAL_CERT_ICONS = {
-    'medal': { color: 'cyan', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>` },
-    'python': { color: 'blue', svg: `<svg viewBox="0 0 128 128" width="22" height="22" style="flex-shrink:0;"><path fill="#38BDF8" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z" transform="translate(0 10.26)"/><path fill="#FFD43B" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z" transform="translate(0 10.26)"/></svg>` },
-    'sql': { color: 'blue', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg>` },
-    'powerbi': { color: 'orange', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="4" height="8" rx="1"></rect><rect x="10" y="8" width="4" height="12" rx="1"></rect><rect x="17" y="4" width="4" height="16" rx="1"></rect></svg>` },
-    'excel': { color: 'green', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="M8 13l3 4m0-4l-3 4"></path><line x1="14" y1="13" x2="17" y2="13"></line></svg>` },
-    'deeplearning': { color: 'purple', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M3 9a9 9 0 0 1 9-9 9 9 0 0 1 9 9"></path><path d="M3 15a9 9 0 0 0 9 9 9 9 0 0 0 9-9"></path></svg>` },
-    'encoderdecoder': { color: 'cyan', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>` },
-    'genai': { color: 'orange', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"></path></svg>` },
-    'llm': { color: 'cyan', svg: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>` }
-};
-// 1-to-1 Aliases
-OFFICIAL_CERT_ICONS['cert-1'] = OFFICIAL_CERT_ICONS['medal'];
-OFFICIAL_CERT_ICONS['cert-2'] = OFFICIAL_CERT_ICONS['python'];
-OFFICIAL_CERT_ICONS['cert-3'] = OFFICIAL_CERT_ICONS['sql'];
-OFFICIAL_CERT_ICONS['cert-4'] = OFFICIAL_CERT_ICONS['powerbi'];
-OFFICIAL_CERT_ICONS['cert-5'] = OFFICIAL_CERT_ICONS['excel'];
-OFFICIAL_CERT_ICONS['cert-6'] = OFFICIAL_CERT_ICONS['deeplearning'];
-OFFICIAL_CERT_ICONS['cert-7'] = OFFICIAL_CERT_ICONS['encoderdecoder'];
-OFFICIAL_CERT_ICONS['cert-8'] = OFFICIAL_CERT_ICONS['genai'];
-OFFICIAL_CERT_ICONS['cert-9'] = OFFICIAL_CERT_ICONS['llm'];
+const CERT_MEDAL_SVG = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>`;
 
-function getCertificateIconData(cert, idx) {
+function getCertificateIconData(cert) {
     const file = (cert && (cert.documentPath || cert.image)) || '';
     const ext = file.split('.').pop().toLowerCase();
     const isImg = ['png', 'jpg', 'jpeg', 'webp', 'svg'].includes(ext);
@@ -4170,7 +4150,7 @@ function getCertificateIconData(cert, idx) {
         const imgSrc = file.startsWith('/') ? file : '/' + file;
         return {
             color: 'cyan',
-            html: `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(cert.title)}" style="width: 100%; height: 100%; object-fit: contain; border-radius: 50%;" />`
+            html: `<img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(cert.title || 'Certificate')}" />`
         };
     }
     if (file && isPdf) {
@@ -4188,30 +4168,54 @@ function getCertificateIconData(cert, idx) {
     // Unified verified credential emblem across Portfolio & Admin (100% parity)
     return {
         color: (cert && (cert.color || cert.iconColor)) || 'cyan',
-        html: OFFICIAL_CERT_ICONS['medal'].svg
+        html: CERT_MEDAL_SVG
     };
+}
+
+function getEducationSmoothThemeClass(degreeName) {
+    const clean = (degreeName || '').toLowerCase();
+    if (clean.includes('b.tech') || clean.includes('btech') || clean.includes('engineering') || clean.includes('computer science') || clean.includes('bachelor') || clean.includes('college')) {
+        return 'admin-smooth-cyan';
+    }
+    if (clean.includes('+2') || clean.includes('higher secondary') || clean.includes('chse') || clean.includes('intermediate') || clean.includes('12th') || clean.includes('science')) {
+        return 'admin-smooth-emerald';
+    }
+    return 'admin-smooth-amber';
 }
 
 function getEducationIconSvg(degreeName) {
     const clean = (degreeName || '').toLowerCase();
     if (clean.includes('b.tech') || clean.includes('btech') || clean.includes('engineering') || clean.includes('computer science') || clean.includes('bachelor') || clean.includes('college')) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
             <path d="M6 12v5c3 3 9 3 12 0v-5"/>
         </svg>`;
     }
-    if (clean.includes('+2') || clean.includes('higher secondary') || clean.includes('chse') || clean.includes('intermediate') || clean.includes('12th')) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    if (clean.includes('+2') || clean.includes('higher secondary') || clean.includes('chse') || clean.includes('intermediate') || clean.includes('12th') || clean.includes('science')) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
         </svg>`;
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/>
     </svg>`;
+}
+
+function getExperienceSmoothThemeClass(iconKey, roleTitle) {
+    const key = (iconKey || '').toLowerCase();
+    const clean = (roleTitle || '').toLowerCase();
+
+    if (key === 'chart' || key === 'analytics' || clean.includes('analyst') || clean.includes('analytics') || clean.includes('bi')) {
+        return 'admin-smooth-emerald';
+    }
+    if (key === 'rocket' || key === 'ai' || clean.includes('rocket') || clean.includes('ai') || clean.includes('open source') || clean.includes('project')) {
+        return 'admin-smooth-purple';
+    }
+    if (key === 'code' || key === 'laptop' || clean.includes('developer') || clean.includes('software')) {
+        return 'admin-smooth-blue';
+    }
+    return 'admin-smooth-cyan';
 }
 
 function getExperienceIconSvg(iconKey, roleTitle) {
@@ -4219,14 +4223,14 @@ function getExperienceIconSvg(iconKey, roleTitle) {
     const clean = (roleTitle || '').toLowerCase();
 
     if (key === 'chart' || key === 'analytics' || clean.includes('analyst') || clean.includes('analytics') || clean.includes('bi')) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <line x1="18" y1="20" x2="18" y2="10"></line>
             <line x1="12" y1="20" x2="12" y2="4"></line>
             <line x1="6" y1="20" x2="6" y2="14"></line>
         </svg>`;
     }
-    if (key === 'rocket' || key === 'ai' || clean.includes('rocket') || clean.includes('ai') || clean.includes('open source') || clean.includes('engineer')) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    if (key === 'rocket' || key === 'ai' || clean.includes('rocket') || clean.includes('ai') || clean.includes('open source') || clean.includes('engineer') || clean.includes('project')) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path>
             <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path>
             <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"></path>
@@ -4234,13 +4238,13 @@ function getExperienceIconSvg(iconKey, roleTitle) {
         </svg>`;
     }
     if (key === 'code' || key === 'laptop' || clean.includes('developer') || clean.includes('software')) {
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="16 18 22 12 16 6"></polyline>
             <polyline points="8 6 2 12 8 18"></polyline>
         </svg>`;
     }
     // Default: Briefcase
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
         <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
     </svg>`;
@@ -4505,11 +4509,11 @@ async function initDynamicPortfolioSync(isForced = false) {
                         emptyDiv.textContent = 'No certificates published yet.';
                         frag.appendChild(emptyDiv);
                     } else {
-                        data.certificates.forEach((cert, idx) => {
+                        data.certificates.forEach((cert) => {
                             const certCard = document.createElement('div');
                             certCard.className = 'cert-card-interactive';
 
-                            const iconData = getCertificateIconData(cert, idx);
+                            const iconData = getCertificateIconData(cert);
                             const badgeHtml = iconData.html;
                             const badgeColorClass = iconData.color;
 
@@ -4558,16 +4562,17 @@ async function initDynamicPortfolioSync(isForced = false) {
                     const primaryPath = primaryDoc ? (primaryDoc.filePath.startsWith('/') ? primaryDoc.filePath : '/' + primaryDoc.filePath) : '';
                     const targetView = (primaryPath || e.viewLink || (e.link && !e.link.includes('github.com') ? e.link : '') || '#').trim();
                     const docsSig = Array.isArray(e.documents) ? e.documents.map(d => (d.filePath || d.fileName || '').trim()).join(',') : '';
-                    return `${(e.degree || '').trim()}:${(e.institution || '').trim()}:${(e.timeline || '').trim()}:${(e.grade || e.status || '').trim()}:${targetView}:${docsSig}`;
+                    return `${(e.degree || '').trim()}:${(e.institution || '').trim()}:${(e.timeline || '').trim()}:${(e.grade || e.status || '').trim()}:${getEducationSmoothThemeClass(e.degree)}:${targetView}:${docsSig}`;
                 }).join(';');
                 const currentDomEduSig = Array.from(eduGrid.querySelectorAll('.edu-card-interactive')).map(card => {
                     const degree = (card.querySelector('.edu-degree-title')?.textContent || '').trim();
                     const inst = (card.querySelector('.edu-institute')?.textContent || '').trim();
                     const timeline = (card.querySelector('.edu-timeline-pill')?.textContent || '').trim();
                     const badge = (card.querySelector('.grade-badge, .status-badge-progress')?.textContent || '').trim();
+                    const themeClass = card.querySelector('.admin-smooth-3d-logo')?.classList[1] || '';
                     const view = (card.querySelector('a.btn-edu-view')?.getAttribute('href') || '#').trim();
                     const docsSig = Array.from(card.querySelectorAll('.edu-doc-chip')).map(a => (a.getAttribute('href') || '').trim()).join(',');
-                    return `${degree}:${inst}:${timeline}:${badge}:${view}:${docsSig}`;
+                    return `${degree}:${inst}:${timeline}:${badge}:${themeClass}:${view}:${docsSig}`;
                 }).join(';');
 
                 if (isForced || currentDomEduSig !== eduSig) {
@@ -4581,7 +4586,7 @@ async function initDynamicPortfolioSync(isForced = false) {
                         data.education.forEach(edu => {
                             const card = document.createElement('div');
                             card.className = 'edu-card-interactive';
-                            const colorClass = edu.color || 'cyan';
+                            const eduThemeClass = getEducationSmoothThemeClass(edu.degree);
                             const isProgress = (edu.status || '').toLowerCase().includes('progress');
                             const badgeClass = isProgress ? 'status-badge-progress' : 'grade-badge';
                             const badgeText = edu.grade || edu.status || 'Verified';
@@ -4621,7 +4626,7 @@ async function initDynamicPortfolioSync(isForced = false) {
 
                             card.innerHTML = `
                                 <div class="edu-left-icon">
-                                    <div class="edu-badge-circle ${colorClass}">
+                                    <div class="admin-smooth-3d-logo ${eduThemeClass}" title="${escapeHtml(edu.degree || '')}">
                                         ${iconSvg}
                                     </div>
                                 </div>
@@ -4665,14 +4670,14 @@ async function initDynamicPortfolioSync(isForced = false) {
         if (Array.isArray(data.experience)) {
             const expContainer = document.querySelector('.experience-list-container');
             if (expContainer) {
-                const expSig = data.experience.map(e => `${(e.role || '').trim()}:${(e.company || '').trim()}:${(e.duration || '').trim()}:${(e.color || '').trim()}:${(e.bullets || []).map(b => (b || '').trim()).join('|')}`).join(';');
+                const expSig = data.experience.map(e => `${(e.role || '').trim()}:${(e.company || '').trim()}:${(e.duration || '').trim()}:${getExperienceSmoothThemeClass(e.icon, e.role)}:${(e.bullets || []).map(b => (b || '').trim()).join('|')}`).join(';');
                 const currentDomExpSig = Array.from(expContainer.querySelectorAll('.exp-item-card')).map(card => {
                     const role = (card.querySelector('.exp-role-title')?.textContent || '').trim();
                     const comp = (card.querySelector('.exp-company-text')?.textContent || '').trim();
                     const dur = (card.querySelector('.exp-duration-badge')?.textContent || '').trim();
                     const bullets = Array.from(card.querySelectorAll('.exp-bullets-list li')).map(li => li.textContent.trim()).join('|');
-                    const color = card.querySelector('.exp-badge-3d')?.classList[1] || '';
-                    return `${role}:${comp}:${dur}:${color}:${bullets}`;
+                    const themeClass = card.querySelector('.admin-smooth-3d-logo')?.classList[1] || '';
+                    return `${role}:${comp}:${dur}:${themeClass}:${bullets}`;
                 }).join(';');
 
                 if (isForced || currentDomExpSig !== expSig) {
@@ -4686,7 +4691,7 @@ async function initDynamicPortfolioSync(isForced = false) {
                         data.experience.forEach(exp => {
                             const card = document.createElement('div');
                             card.className = 'exp-item-card';
-                            const colorClass = exp.color || 'cyan';
+                            const expThemeClass = getExperienceSmoothThemeClass(exp.icon, exp.role);
                             const iconSvg = getExperienceIconSvg(exp.icon, exp.role);
 
                             let bulletsHtml = '';
@@ -4697,7 +4702,7 @@ async function initDynamicPortfolioSync(isForced = false) {
                             card.innerHTML = `
                                 <div class="exp-top-banner">
                                     <div class="exp-title-area">
-                                        <div class="exp-badge-3d ${colorClass}">
+                                        <div class="admin-smooth-3d-logo ${expThemeClass}" title="${escapeHtml(exp.role || '')}">
                                             ${iconSvg}
                                         </div>
                                         <div>
