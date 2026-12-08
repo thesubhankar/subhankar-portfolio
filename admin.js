@@ -363,10 +363,18 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                 .replace(/"/g, '\\"');
         }
 
+        const OFFICIAL_TENSORFLOW_SVG = `<svg class="skill-brand-svg" viewBox="58 50 150 168" width="22" height="22"><polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="#FFA000"/><polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="#FF6F00"/></svg>`;
+
         // Helper to match skill logos
         function getSkillLogoHtml(skillName, customSvg) {
-            if (customSvg) return customSvg;
             const clean = (skillName || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (clean === 'tensorflow' || clean === 'tf') {
+                if (customSvg && !customSvg.includes('M12 2L3 7v10l9 5')) return customSvg;
+                const cachedTf = AVAILABLE_LOGOS && AVAILABLE_LOGOS['tensorflow'];
+                if (cachedTf && !cachedTf.includes('M12 2L3 7v10l9 5')) return cachedTf;
+                return OFFICIAL_TENSORFLOW_SVG;
+            }
+            if (customSvg) return customSvg;
             const keyMap = {
                 'pytorch': 'pytorch', 'torch': 'pytorch', 'python': 'python', 'tensorflow': 'tensorflow', 'tf': 'tensorflow',
                 'keras': 'keras', 'pandas': 'pandas', 'numpy': 'numpy', 'scikit': 'scikit-learn', 'scikitlearn': 'scikit-learn', 'sklearn': 'scikit-learn',
@@ -400,7 +408,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             const key = (catName || '').trim().toLowerCase();
             if (key.includes('program') || key.includes('python') || key.includes('code')) return 'admin-smooth-blue';
             if (key.includes('machine learning') || key.includes('ml') || key.includes('ai')) return 'admin-smooth-purple';
-            if (key.includes('deep learning') || key.includes('neural') || key.includes('tensor')) return 'admin-smooth-amber';
+            if (key.includes('deep learning') || key.includes('neural') || key.includes('tensor')) return 'admin-smooth-dark';
             if (key.includes('data analysis') || key.includes('statistics') || key.includes('eda')) return 'admin-smooth-cyan';
             if (key.includes('visualization') || key.includes('power bi') || key.includes('tableau') || key.includes('excel')) return 'admin-smooth-emerald';
             if (key.includes('database') || key.includes('sql') || key.includes('nosql') || key.includes('mongo')) return 'admin-smooth-blue';
@@ -457,12 +465,8 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                 <path d="M12 2v20" stroke="#FFFFFF" stroke-width="1.8"/><circle cx="8" cy="8" r="1.3" fill="#FFFFFF" stroke="none"/><circle cx="16" cy="8" r="1.3" fill="#FFFFFF" stroke="none"/>
             </svg>`,
             'deep learning': `<svg class="cat-brand-svg brand-color-svg" viewBox="58 50 150 168" width="26" height="26">
-                <defs>
-                    <linearGradient id="tf-hdr-sync-l-adm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FFA000"/><stop offset="100%" stop-color="#FF6F00"/></linearGradient>
-                    <linearGradient id="tf-hdr-sync-r-adm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#FF6F00"/><stop offset="100%" stop-color="#E65100"/></linearGradient>
-                </defs>
-                <polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="url(#tf-hdr-sync-l-adm)"/>
-                <polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="url(#tf-hdr-sync-r-adm)"/>
+                <polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="#FFA000"/>
+                <polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="#FF6F00"/>
             </svg>`,
             'databases': `<svg class="cat-brand-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
                 <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
@@ -1679,7 +1683,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
 
                     let pillsHtml = '';
                     (cat.skills || []).forEach(s => {
-                        const svgContent = s.svg || getSkillLogoHtml(s.name, AVAILABLE_LOGOS[s.key]);
+                        const svgContent = getSkillLogoHtml(s.name, s.svg || AVAILABLE_LOGOS[s.key]);
                         pillsHtml += `
                             <span class="skill-pill">
                                 <span class="skill-icon-wrap">${svgContent}</span>

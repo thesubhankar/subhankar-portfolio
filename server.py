@@ -44,7 +44,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASS", "admin123")
 OFFICIAL_LOGOS = {
     "python": """<svg viewBox="0 0 128 128" width="22" height="22"><path fill="#38BDF8" d="M63.391 1.988c-4.222.02-8.252.379-11.8 1.007-10.45 1.846-12.346 5.71-12.346 12.837v9.411h24.693v3.137H29.977c-7.176 0-13.46 4.313-15.426 12.521-2.268 9.405-2.368 15.275 0 25.096 1.755 7.311 5.947 12.519 13.124 12.519h8.491V67.234c0-8.151 7.051-15.34 15.426-15.34h24.665c6.866 0 12.346-5.654 12.346-12.548V15.833c0-6.693-5.646-11.72-12.346-12.837-4.244-.706-8.645-1.027-12.866-1.008zM50.037 9.557c2.55 0 4.634 2.117 4.634 4.721 0 2.593-2.083 4.69-4.634 4.69-2.56 0-4.633-2.097-4.633-4.69-.001-2.604 2.073-4.721 4.633-4.721z" transform="translate(0 10.26)"/><path fill="#FFD43B" d="M91.682 28.38v10.966c0 8.5-7.208 15.655-15.426 15.655H51.591c-6.756 0-12.346 5.783-12.346 12.549v23.515c0 6.691 5.818 10.628 12.346 12.547 7.816 2.297 15.312 2.713 24.665 0 6.216-1.801 12.346-5.423 12.346-12.547v-9.412H63.938v-3.138h37.012c7.176 0 9.852-5.005 12.348-12.519 2.578-7.735 2.467-15.174 0-25.096-1.774-7.145-5.161-12.521-12.348-12.521h-9.268zM77.809 87.927c2.561 0 4.634 2.097 4.634 4.692 0 2.602-2.074 4.719-4.634 4.719-2.55 0-4.633-2.117-4.633-4.719 0-2.595 2.083-4.692 4.633-4.692z" transform="translate(0 10.26)"/></svg>""",
     "pytorch": """<svg viewBox="0 0 24 24" width="22" height="22" fill="#EE4C2C"><path d="M12.7 2.1a1 1 0 0 0-1.4 0L8.6 4.8a8.5 8.5 0 1 0 10.5 4.3 1 1 0 1 0-1.8.8 6.5 6.5 0 1 1-7.8-3.2l1.9-1.9a1 1 0 0 0 .3-.7zm2.3 4.9a1.5 1.5 0 1 0 1.5 1.5 1.5 1.5 0 0 0-1.5-1.5z"/></svg>""",
-    "tensorflow": """<svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#FF6F00" opacity="0.2"/><path d="M12 2L3 7l9 5 9-5-9-5z" fill="#FFA000"/><path d="M12 12v10l9-5V7l-9 5z" fill="#FF6F00"/><path d="M12 12v10L3 17V7l9 5z" fill="#FF8F00"/></svg>""",
+    "tensorflow": """<svg class="skill-brand-svg" viewBox="58 50 150 168" width="22" height="22"><polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="#FFA000"/><polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="#FF6F00"/></svg>""",
     "keras": """<svg viewBox="0 0 24 24" width="22" height="22" fill="#D00000"><rect width="24" height="24" rx="4" fill="#D00000"/><path d="M6 5h2.5v6.5L14 5h3l-6 6.8L17.5 19H14l-5.5-6.5V19H6V5z" fill="#FFFFFF"/></svg>""",
     "pandas": """<svg viewBox="0 0 128 128" width="22" height="22"><rect width="128" height="128" rx="22" fill="#150458"/><rect x="18" y="22" width="18" height="84" rx="5" fill="#FF4A83"/><rect x="44" y="48" width="18" height="58" rx="5" fill="#E70488"/><rect x="70" y="32" width="18" height="74" rx="5" fill="#FFD43B"/><rect x="96" y="58" width="18" height="48" rx="5" fill="#00D2B4"/></svg>""",
     "numpy": """<svg viewBox="0 0 128 128" width="22" height="22"><g fill="none"><path d="M64 8.7L13.7 37.7v58.1L64 124.8l50.3-29V37.7L64 8.7z" fill="#013243"/><path d="M64 8.7l50.3 29v58.1L64 124.8V8.7z" fill="#4dabcf"/><path d="M64 8.7L13.7 37.7 64 66.8l50.3-29.1L64 8.7z" fill="#4d77cf"/><path d="M41.7 44.2h12.1v17.4l19.5-17.4h13v39.6H74.2V66.4L54.7 83.8H41.7V44.2z" fill="#ffffff"/></g></svg>""",
@@ -556,6 +556,13 @@ def load_data(force_refresh=False):
                         import copy
                         data["experience"] = copy.deepcopy(DEFAULT_EXPERIENCES)
                         needs_save = True
+
+                    for cat in data.get("skills", []):
+                        for sk in cat.get("skills", []):
+                            if (sk.get("key") or "").lower() == "tensorflow" or (sk.get("name") or "").strip().lower() == "tensorflow":
+                                if "M12 2L3 7v10l9 5" in (sk.get("svg") or "") or not sk.get("svg"):
+                                    sk["svg"] = OFFICIAL_LOGOS["tensorflow"]
+                                    needs_save = True
 
                     _DATA_CACHE = data
                     if needs_save:

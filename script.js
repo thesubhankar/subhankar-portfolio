@@ -1091,7 +1091,7 @@ const SKILL_SVGS = {
 
     'scikit': '<svg viewBox="0 0 128 128" width="24" height="24"><path fill="#F89939" d="M98.18 88.13c15.63-15.62 18.23-38.36 5.8-50.78-12.43-12.42-35.17-9.82-50.8 5.8-15.63 15.62-11.11 45.48-5.8 50.78 4.29 4.29 35.17 9.82 50.8-5.8Z"/><path fill="#3499CD" d="M34.04 65.56c-9.07-9.06-22.27-10.57-29.48-3.37-7.21 7.21-5.7 20.4 3.37 29.46 9.07 9.07 26.4 6.44 29.48 3.37 2.49-2.49 5.71-20.4-3.37-29.46Z"/><ellipse cx="64" cy="64" rx="14" ry="14" fill="#FFFFFF" fill-opacity="0.95"/></svg>',
 
-    'tensorflow': '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z" fill="#FF6F00" opacity="0.15"/><path d="M12 2L3 7l9 5 9-5-9-5z" fill="#FFA000"/><path d="M12 12v10l9-5V7l-9 5z" fill="#FF6F00"/><path d="M12 12v10L3 17V7l9 5z" fill="#FF8F00"/></svg>',
+    'tensorflow': '<svg class="skill-brand-svg" viewBox="58 50 150 168" width="22" height="22"><polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="#FFA000"/><polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="#FF6F00"/></svg>',
 
     'flask': '<svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M10 2v5.5l-5.8 11.6A2 2 0 0 0 6 22h12a2 2 0 0 0 1.8-2.9L14 7.5V2h-4z" fill="#0F172A" stroke="#00F2FE" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 2h7M7 16h10" stroke="#00F2FE" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1" fill="#00F2FE"/><circle cx="14" cy="17" r="1.5" fill="#38BDF8"/></svg>',
 
@@ -4337,9 +4337,15 @@ async function initDynamicPortfolioSync(isForced = false) {
                     }
 
                     function getLiveSkillLogo(skillName, skillSvg) {
+                        const clean = (skillName || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+                        if (clean === 'tensorflow' || clean === 'tf') {
+                            if (skillSvg && skillSvg.trim().length > 15 && !skillSvg.includes('M12 2L3 7v10l9 5')) return skillSvg;
+                            const cachedTf = window._AVAILABLE_LOGOS && window._AVAILABLE_LOGOS['tensorflow'];
+                            if (cachedTf && !cachedTf.includes('M12 2L3 7v10l9 5')) return cachedTf;
+                            return '<svg class="skill-brand-svg" viewBox="58 50 150 168" width="22" height="22"><polygon points="66.03 95.86 130.5 59.02 130.5 210 104.74 195.04 104.74 106.85 65.94 129.27 66.03 95.86" fill="#FFA000"/><polygon points="200.76 95.86 136.29 59.02 136.29 210 162.05 195.04 162.05 152.57 181.5 163.82 181.39 134.77 162.05 123.72 162.05 106.85 200.85 129.27 200.76 95.86" fill="#FF6F00"/></svg>';
+                        }
                         if (skillSvg && skillSvg.trim().length > 15) return skillSvg;
                         if (window._AVAILABLE_LOGOS) {
-                            const clean = (skillName || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
                             const keyMap = {
                                 'pytorch': 'pytorch', 'torch': 'pytorch', 'python': 'python', 'tensorflow': 'tensorflow', 'tf': 'tensorflow',
                                 'keras': 'keras', 'pandas': 'pandas', 'numpy': 'numpy', 'scikit': 'scikit-learn', 'scikitlearn': 'scikit-learn', 'sklearn': 'scikit-learn',

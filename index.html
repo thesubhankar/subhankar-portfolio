@@ -65,7 +65,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="style.css?v=40">
+    <link rel="stylesheet" href="style.css?v=41">
 </head>
 
 <body>
@@ -273,8 +273,15 @@
                 <div class="kernel-status-badge" id="sidebarKernelStatus">
                     <span class="status-indicator-dot idle" id="statusDot"></span>
                     <span class="status-text" id="statusText">Python 3 | idle</span>
-                    <a href="/admin" target="_self" class="sidebar-admin-link" id="sidebarAdminLink" title="Open Admin Studio">🔐 Admin</a>
                 </div>
+
+                <a href="/admin" target="_self" class="sidebar-admin-link" id="sidebarAdminLink" title="Open Admin Studio">
+                    <svg class="admin-lock-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Admin Studio</span>
+                </a>
 
                 <div class="theme-switch-container">
                     <button class="theme-toggle-pill" id="desktopThemeToggle" aria-label="Toggle theme" title="Toggle Light/Dark Theme">
@@ -2636,7 +2643,7 @@
 
     <!-- Script Assets -->
     <script src="config.js?v=13"></script>
-    <script src="script.js?v=39"></script>
+    <script src="script.js?v=40"></script>
 </body>
 
 </html>

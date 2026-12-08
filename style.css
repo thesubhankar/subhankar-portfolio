@@ -1087,51 +1087,124 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     color: var(--text-muted);
 }
 
-/* Liquid Glass Mini Button for Admin Link */
+/* 3D Liquid Glass Button for Admin Studio Link */
 .sidebar-admin-link {
-    margin-left: auto;
+    width: 100%;
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    font-size: 0.74rem;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.56rem 0.95rem;
+    font-size: 0.8rem;
     font-family: var(--font-mono);
     font-weight: 700;
-    color: #00F2FE !important;
-    background: linear-gradient(135deg, rgba(0, 242, 254, 0.16) 0%, rgba(13, 163, 223, 0.08) 100%);
-    border: 1px solid rgba(0, 242, 254, 0.35);
-    border-radius: 8px;
+    letter-spacing: 0.02em;
+    color: #E0FCFF !important;
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.22) 0%, rgba(13, 163, 223, 0.12) 55%, rgba(15, 23, 42, 0.45) 100%);
+    backdrop-filter: blur(16px) saturate(190%);
+    -webkit-backdrop-filter: blur(16px) saturate(190%);
+    border: 1px solid rgba(0, 242, 254, 0.42);
+    border-radius: 13px;
     text-decoration: none;
     position: relative;
     overflow: hidden;
+    isolation: isolate;
     user-select: none;
+    box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
-    box-shadow: 0 2px 8px rgba(0, 242, 254, 0.15), inset 0 1px 1px rgba(255, 255, 255, 0.25);
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+    box-shadow:
+        0 6px 16px rgba(0, 0, 0, 0.4),
+        0 0 14px rgba(0, 242, 254, 0.2),
+        0 2px 0 rgba(0, 242, 254, 0.25),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.48),
+        inset 0 -2px 3px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
 }
 
 .sidebar-admin-link::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 50%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.3) 0%, transparent 100%);
-    border-radius: 8px 8px 100% 100% / 8px 8px 40% 40%;
+    top: 1px;
+    left: 2px;
+    right: 2px;
+    height: 48%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 60%, transparent 100%);
+    border-radius: 11px 11px 16px 16px / 11px 11px 5px 5px;
     pointer-events: none;
+    z-index: 2;
+}
+
+.sidebar-admin-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 13px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -1.5px 2px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.sidebar-admin-link svg,
+.sidebar-admin-link span {
+    position: relative;
+    z-index: 4;
+}
+
+.sidebar-admin-link svg {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .sidebar-admin-link:hover {
-    transform: translateY(-2px) scale(1.05);
-    background: linear-gradient(135deg, rgba(0, 242, 254, 0.28) 0%, rgba(13, 163, 223, 0.18) 100%);
-    border-color: #00F2FE;
-    box-shadow: 0 4px 14px rgba(0, 242, 254, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    transform: translateY(-2.5px) scale(1.02);
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.34) 0%, rgba(13, 163, 223, 0.22) 55%, rgba(15, 23, 42, 0.5) 100%);
+    border-color: rgba(0, 242, 254, 0.78);
+    box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.5),
+        0 0 22px rgba(0, 242, 254, 0.45),
+        0 2px 0 rgba(0, 242, 254, 0.4),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.65);
     color: #FFFFFF !important;
 }
 
+.sidebar-admin-link:hover svg {
+    transform: scale(1.1) rotate(-6deg);
+}
+
 .sidebar-admin-link:active {
-    transform: scale(0.93) translateY(1px);
+    transform: translateY(2px) scale(0.97) !important;
+    box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.38),
+        0 0 10px rgba(0, 242, 254, 0.25),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+}
+
+[data-theme="light"] .sidebar-admin-link {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(224, 242, 254, 0.62) 100%);
+    border: 1px solid rgba(0, 123, 167, 0.28);
+    color: #005F83 !important;
+    text-shadow: none;
+    box-shadow:
+        0 6px 16px rgba(0, 123, 167, 0.14),
+        0 2px 0 rgba(0, 123, 167, 0.12),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+        inset 0 -1.5px 2px rgba(0, 123, 167, 0.08);
+}
+
+[data-theme="light"] .sidebar-admin-link svg {
+    stroke: #007BA7;
+    filter: none;
+}
+
+[data-theme="light"] .sidebar-admin-link:hover {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(207, 238, 253, 0.82) 100%);
+    border-color: rgba(0, 123, 167, 0.55);
+    color: #0F172A !important;
+    box-shadow:
+        0 10px 22px rgba(0, 123, 167, 0.22),
+        0 2px 0 rgba(0, 123, 167, 0.18),
+        inset 0 1.5px 2px #FFFFFF;
 }
 
 /* Apple iPhone 3D Liquid Glass Icon Buttons */
@@ -8454,47 +8527,51 @@ body[data-theme="light"] .toggle-slider {
     justify-content: center;
     cursor: pointer;
     overflow: hidden;
+    isolation: isolate;
     text-decoration: none;
     user-select: none;
+    backdrop-filter: blur(14px) saturate(190%);
+    -webkit-backdrop-filter: blur(14px) saturate(190%);
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
                 box-shadow 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
-                filter 0.2s ease;
+                border-color 0.22s ease,
+                background 0.22s ease;
     box-sizing: border-box;
 }
 
-/* Authentic iPhone Glass Specular Reflection (Top-Half Curved Shine) */
+/* Authentic iPhone Liquid Glass Specular Reflection (Top-Half Curved Shine) */
 .social-icon-btn::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 52%;
+    top: 1px;
+    left: 2px;
+    right: 2px;
+    height: 50%;
     background: linear-gradient(180deg, 
-        rgba(255, 255, 255, 0.42) 0%, 
-        rgba(255, 255, 255, 0.18) 50%, 
+        rgba(255, 255, 255, 0.52) 0%, 
+        rgba(255, 255, 255, 0.16) 55%, 
         rgba(255, 255, 255, 0) 100%);
-    border-radius: 14px 14px 100% 100% / 14px 14px 35% 35%;
+    border-radius: 12px 12px 100% 100% / 12px 12px 35% 35%;
     pointer-events: none;
     z-index: 2;
 }
 
-/* Subtle Apple App Icon Border Ring & Inner Bevel Highlight */
+/* Prismatic Liquid Glass Inner Bevel Ring */
 .social-icon-btn::after {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.3);
     box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.55),
+        inset 0 1.2px 1.5px rgba(255, 255, 255, 0.65),
         inset 0 -1.5px 2px rgba(0, 0, 0, 0.28);
     pointer-events: none;
     z-index: 3;
 }
 
-/* Pure White SVG Inside iPhone Icon with Soft Depth */
+/* Crisp Glowing Vector SVG Inside Liquid Glass Icon */
 .social-icon-btn svg {
     width: 22px;
     height: 22px;
@@ -8502,12 +8579,12 @@ body[data-theme="light"] .toggle-slider {
     color: #FFFFFF !important;
     position: relative;
     z-index: 4;
-    filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.35));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.42));
     transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
     pointer-events: none;
 }
 
-/* iPhone App Icon Hover Interaction: Soft Elevation & Glow */
+/* Liquid Glass Hover Interaction */
 .social-icon-btn:hover {
     transform: translateY(-4px) scale(1.08);
 }
@@ -8516,7 +8593,7 @@ body[data-theme="light"] .toggle-slider {
     transform: scale(1.1);
 }
 
-/* iPhone Haptic Spring Press Interaction (:active) */
+/* Haptic Spring Press Interaction (:active) */
 .social-icon-btn:active {
     transform: scale(0.91) translateY(1px);
     transition: transform 0.1s cubic-bezier(0.25, 1, 0.5, 1);
@@ -8527,134 +8604,186 @@ body[data-theme="light"] .toggle-slider {
 }
 
 /* --------------------------------------------------------------------------
-   iPhone App Brand Palettes (Vibrant iOS Style Gradients & Shadows)
+   Liquid Glass 3D Social Palettes (Night / Dark Mode)
    -------------------------------------------------------------------------- */
 
-/* 1. GitHub iOS Icon */
+/* 1. GitHub Liquid Glass 3D */
 .social-icon-btn.platform-github {
-    background: linear-gradient(180deg, #374151 0%, #1F2937 55%, #111827 100%);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.25);
+    background: linear-gradient(145deg, rgba(148, 163, 184, 0.22) 0%, rgba(30, 41, 59, 0.45) 55%, rgba(15, 23, 42, 0.72) 100%);
+    border: 1px solid rgba(226, 232, 240, 0.3);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(148, 163, 184, 0.22);
 }
 .social-icon-btn.platform-github:hover {
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6), 0 0 16px rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.55);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 255, 255, 0.28);
 }
 .social-icon-btn.platform-github:active {
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
-/* 2. LinkedIn iOS Icon */
+/* 2. LinkedIn Liquid Glass 3D */
 .social-icon-btn.platform-linkedin {
-    background: linear-gradient(180deg, #1D8CE0 0%, #0A66C2 55%, #004182 100%);
-    box-shadow: 0 4px 14px rgba(10, 102, 194, 0.42), 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.34) 0%, rgba(10, 102, 194, 0.42) 55%, rgba(0, 65, 130, 0.68) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.48);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(10, 102, 194, 0.38);
 }
 .social-icon-btn.platform-linkedin:hover {
-    box-shadow: 0 8px 24px rgba(10, 102, 194, 0.65), 0 0 18px rgba(10, 102, 194, 0.45);
+    border-color: rgba(125, 211, 252, 0.78);
+    box-shadow: 0 10px 24px rgba(10, 102, 194, 0.58), 0 0 22px rgba(56, 189, 248, 0.5);
 }
 .social-icon-btn.platform-linkedin:active {
     box-shadow: 0 2px 6px rgba(10, 102, 194, 0.35);
 }
 
-/* 3. Kaggle iOS Icon */
+/* 3. Kaggle Liquid Glass 3D */
 .social-icon-btn.platform-kaggle {
-    background: linear-gradient(180deg, #38BDF8 0%, #20BEFF 55%, #0284C7 100%);
-    box-shadow: 0 4px 14px rgba(32, 190, 255, 0.42), 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.36) 0%, rgba(32, 190, 255, 0.38) 55%, rgba(2, 132, 199, 0.65) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.52);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(32, 190, 255, 0.4);
 }
 .social-icon-btn.platform-kaggle:hover {
-    box-shadow: 0 8px 24px rgba(32, 190, 255, 0.65), 0 0 18px rgba(32, 190, 255, 0.45);
+    border-color: rgba(125, 211, 252, 0.82);
+    box-shadow: 0 10px 24px rgba(32, 190, 255, 0.6), 0 0 22px rgba(32, 190, 255, 0.52);
 }
 .social-icon-btn.platform-kaggle:active {
     box-shadow: 0 2px 6px rgba(32, 190, 255, 0.35);
 }
 
-/* 4. LeetCode iOS Icon */
+/* 4. LeetCode Liquid Glass 3D */
 .social-icon-btn.platform-leetcode {
-    background: linear-gradient(180deg, #F59E0B 0%, #FFA116 55%, #D97706 100%);
-    box-shadow: 0 4px 14px rgba(255, 161, 22, 0.42), 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(145deg, rgba(251, 191, 36, 0.36) 0%, rgba(255, 161, 22, 0.38) 55%, rgba(180, 83, 9, 0.65) 100%);
+    border: 1px solid rgba(251, 191, 36, 0.52);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 161, 22, 0.4);
 }
 .social-icon-btn.platform-leetcode:hover {
-    box-shadow: 0 8px 24px rgba(255, 161, 22, 0.65), 0 0 18px rgba(255, 161, 22, 0.45);
+    border-color: rgba(253, 224, 71, 0.8);
+    box-shadow: 0 10px 24px rgba(255, 161, 22, 0.6), 0 0 22px rgba(255, 161, 22, 0.52);
 }
 .social-icon-btn.platform-leetcode:active {
     box-shadow: 0 2px 6px rgba(255, 161, 22, 0.35);
 }
 
-/* 5. HackerRank iOS Icon */
+/* 5. HackerRank Liquid Glass 3D */
 .social-icon-btn.platform-hackerrank {
-    background: linear-gradient(180deg, #22C55E 0%, #00EA64 55%, #15803D 100%);
-    box-shadow: 0 4px 14px rgba(0, 234, 100, 0.38), 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(145deg, rgba(52, 211, 153, 0.34) 0%, rgba(0, 234, 100, 0.34) 55%, rgba(21, 128, 61, 0.65) 100%);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(0, 234, 100, 0.36);
 }
 .social-icon-btn.platform-hackerrank:hover {
-    box-shadow: 0 8px 24px rgba(0, 234, 100, 0.65), 0 0 18px rgba(0, 234, 100, 0.45);
+    border-color: rgba(110, 231, 183, 0.8);
+    box-shadow: 0 10px 24px rgba(0, 234, 100, 0.58), 0 0 22px rgba(0, 234, 100, 0.5);
 }
 .social-icon-btn.platform-hackerrank:active {
     box-shadow: 0 2px 6px rgba(0, 234, 100, 0.35);
 }
 
-/* 6. Instagram iOS Icon */
+/* 6. Instagram Liquid Glass 3D */
 .social-icon-btn.platform-instagram {
-    background: linear-gradient(135deg, #833AB4 0%, #FD1D1D 50%, #FCB045 100%);
-    box-shadow: 0 4px 14px rgba(225, 29, 72, 0.45), 0 1px 3px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.38) 0%, rgba(253, 29, 29, 0.38) 50%, rgba(252, 176, 69, 0.42) 100%);
+    border: 1px solid rgba(244, 114, 182, 0.55);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 16px rgba(225, 29, 72, 0.42);
 }
 .social-icon-btn.platform-instagram:hover {
-    box-shadow: 0 8px 24px rgba(225, 29, 72, 0.7), 0 0 20px rgba(253, 29, 29, 0.5);
+    border-color: rgba(249, 168, 212, 0.82);
+    box-shadow: 0 10px 24px rgba(225, 29, 72, 0.65), 0 0 22px rgba(253, 29, 29, 0.52);
 }
 .social-icon-btn.platform-instagram:active {
     box-shadow: 0 2px 6px rgba(225, 29, 72, 0.4);
 }
 
-/* Day / Light Theme Adjustments for iPhone App Icons */
-[data-theme="light"] .social-icon-btn::after {
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    box-shadow: 
-        inset 0 1px 1px rgba(255, 255, 255, 0.65),
-        inset 0 -1.5px 2px rgba(0, 0, 0, 0.18);
+/* Day / Light Theme Crystal Liquid Glass 3D Adjustments */
+[data-theme="light"] .social-icon-btn::before {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.28) 55%, transparent 100%);
 }
-
-[data-theme="light"] .social-icon-btn svg {
-    fill: #FFFFFF !important;
-    color: #FFFFFF !important;
+[data-theme="light"] .social-icon-btn::after {
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: 
+        inset 0 1.2px 1.8px #FFFFFF,
+        inset 0 -1.5px 2px rgba(0, 0, 0, 0.08);
 }
 
 [data-theme="light"] .social-icon-btn.platform-github {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(226, 232, 240, 0.65) 100%);
+    border-color: rgba(15, 23, 42, 0.16);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-github svg {
+    fill: #0F172A !important;
+    color: #0F172A !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-github:hover {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3), 0 0 14px rgba(31, 41, 55, 0.35);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.2), 0 0 14px rgba(15, 23, 42, 0.15);
 }
 
 [data-theme="light"] .social-icon-btn.platform-linkedin {
-    box-shadow: 0 4px 12px rgba(10, 102, 194, 0.3), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(191, 219, 254, 0.72) 100%);
+    border-color: rgba(10, 102, 194, 0.3);
+    box-shadow: 0 6px 14px rgba(10, 102, 194, 0.2), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-linkedin svg {
+    fill: #0A66C2 !important;
+    color: #0A66C2 !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-linkedin:hover {
-    box-shadow: 0 8px 20px rgba(10, 102, 194, 0.45), 0 0 14px rgba(10, 102, 194, 0.3);
+    box-shadow: 0 10px 22px rgba(10, 102, 194, 0.34), 0 0 14px rgba(10, 102, 194, 0.22);
 }
 
 [data-theme="light"] .social-icon-btn.platform-kaggle {
-    box-shadow: 0 4px 12px rgba(32, 190, 255, 0.3), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(186, 230, 253, 0.72) 100%);
+    border-color: rgba(2, 132, 199, 0.32);
+    box-shadow: 0 6px 14px rgba(2, 132, 199, 0.22), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-kaggle svg {
+    fill: #0284C7 !important;
+    color: #0284C7 !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-kaggle:hover {
-    box-shadow: 0 8px 20px rgba(32, 190, 255, 0.45), 0 0 14px rgba(32, 190, 255, 0.3);
+    box-shadow: 0 10px 22px rgba(2, 132, 199, 0.36), 0 0 14px rgba(2, 132, 199, 0.24);
 }
 
 [data-theme="light"] .social-icon-btn.platform-leetcode {
-    box-shadow: 0 4px 12px rgba(255, 161, 22, 0.3), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(254, 240, 199, 0.75) 100%);
+    border-color: rgba(217, 119, 6, 0.32);
+    box-shadow: 0 6px 14px rgba(217, 119, 6, 0.22), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-leetcode svg {
+    fill: #D97706 !important;
+    color: #D97706 !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-leetcode:hover {
-    box-shadow: 0 8px 20px rgba(255, 161, 22, 0.45), 0 0 14px rgba(255, 161, 22, 0.3);
+    box-shadow: 0 10px 22px rgba(217, 119, 6, 0.36), 0 0 14px rgba(217, 119, 6, 0.24);
 }
 
 [data-theme="light"] .social-icon-btn.platform-hackerrank {
-    box-shadow: 0 4px 12px rgba(0, 234, 100, 0.25), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(167, 243, 208, 0.72) 100%);
+    border-color: rgba(5, 150, 105, 0.32);
+    box-shadow: 0 6px 14px rgba(5, 150, 105, 0.22), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-hackerrank svg {
+    fill: #059669 !important;
+    color: #059669 !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-hackerrank:hover {
-    box-shadow: 0 8px 20px rgba(0, 234, 100, 0.45), 0 0 14px rgba(0, 234, 100, 0.3);
+    box-shadow: 0 10px 22px rgba(5, 150, 105, 0.36), 0 0 14px rgba(5, 150, 105, 0.24);
 }
 
 [data-theme="light"] .social-icon-btn.platform-instagram {
-    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3), 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(251, 207, 232, 0.72) 55%, rgba(254, 215, 170, 0.72) 100%);
+    border-color: rgba(225, 29, 72, 0.3);
+    box-shadow: 0 6px 14px rgba(225, 29, 72, 0.22), 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+[data-theme="light"] .social-icon-btn.platform-instagram svg {
+    fill: #E11D48 !important;
+    color: #E11D48 !important;
+    filter: none;
 }
 [data-theme="light"] .social-icon-btn.platform-instagram:hover {
-    box-shadow: 0 8px 20px rgba(225, 29, 72, 0.5), 0 0 16px rgba(253, 29, 29, 0.35);
+    box-shadow: 0 10px 22px rgba(225, 29, 72, 0.36), 0 0 16px rgba(225, 29, 72, 0.24);
 }
 
 
@@ -15219,12 +15348,12 @@ body[data-theme="light"] .toggle-slider {
     box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 20px rgba(0, 242, 254, 0.14);
 }
 
-/* 3D Method Icon Box */
+/* Liquid Glass 3D Method Icon Box */
 .method-icon-box.method-icon-3d {
     width: 48px;
     height: 48px;
     min-width: 48px;
-    border-radius: 13px;
+    border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -15232,8 +15361,10 @@ body[data-theme="light"] .toggle-slider {
     overflow: hidden;
     isolation: isolate;
     cursor: default;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.5);
-    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+    backdrop-filter: blur(14px) saturate(185%);
+    -webkit-backdrop-filter: blur(14px) saturate(185%);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 1px 1.2px rgba(255, 255, 255, 0.6), inset 0 -2px 3px rgba(0, 0, 0, 0.4);
+    transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .method-icon-box.method-icon-3d::before {
@@ -15243,8 +15374,8 @@ body[data-theme="light"] .toggle-slider {
     left: 2px;
     right: 2px;
     height: 48%;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.08) 60%, transparent 100%);
-    border-radius: 11px 11px 16px 16px / 11px 11px 4px 4px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.12) 60%, transparent 100%);
+    border-radius: 12px 12px 16px 16px / 12px 12px 4px 4px;
     pointer-events: none;
     z-index: 2;
 }
@@ -15253,8 +15384,8 @@ body[data-theme="light"] .toggle-slider {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: 13px;
-    box-shadow: inset 0 1px 1.2px rgba(255, 255, 255, 0.7), inset 0 -1.5px 2px rgba(0, 0, 0, 0.5);
+    border-radius: 14px;
+    box-shadow: inset 0 1.2px 1.5px rgba(255, 255, 255, 0.7), inset 0 -1.5px 2px rgba(0, 0, 0, 0.35);
     pointer-events: none;
     z-index: 3;
 }
@@ -15263,39 +15394,39 @@ body[data-theme="light"] .toggle-slider {
     position: relative;
     z-index: 4;
     transition: transform 0.25s ease, filter 0.25s ease;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.42));
 }
 
 .contact-method-card:hover .method-icon-box.method-icon-3d {
-    transform: translateY(-2px) scale(1.08);
+    transform: translateY(-2.5px) scale(1.08);
 }
 
 .contact-method-card:hover .method-icon-box.method-icon-3d svg {
     transform: scale(1.12);
 }
 
-/* Email Emblem - Electric Cyan */
+/* Email Emblem - Liquid Glass 3D Electric Cyan */
 .method-icon-cyan {
-    background: linear-gradient(145deg, #00F2FE 0%, #0369A1 100%);
-    border: 1px solid rgba(0, 242, 254, 0.7);
-    color: #FFFFFF;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 242, 254, 0.45);
+    background: linear-gradient(135deg, rgba(0, 242, 254, 0.28) 0%, rgba(2, 132, 199, 0.18) 55%, rgba(15, 23, 42, 0.5) 100%);
+    border: 1px solid rgba(0, 242, 254, 0.5);
+    color: #E0FCFF;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 242, 254, 0.34);
 }
 
-/* Phone Emblem - Emerald Green */
+/* Phone Emblem - Liquid Glass 3D Emerald Green */
 .method-icon-emerald {
-    background: linear-gradient(145deg, #10B981 0%, #065F46 100%);
-    border: 1px solid rgba(16, 185, 129, 0.7);
-    color: #FFFFFF;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 18px rgba(16, 185, 129, 0.45);
+    background: linear-gradient(135deg, rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0.18) 55%, rgba(6, 78, 59, 0.48) 100%);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    color: #ECFDF5;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 18px rgba(16, 185, 129, 0.34);
 }
 
-/* Location Emblem - Vibrant Amber/Orange */
+/* Location Emblem - Liquid Glass 3D Amber Gold */
 .method-icon-amber {
-    background: linear-gradient(145deg, #F59E0B 0%, #9A3412 100%);
-    border: 1px solid rgba(245, 158, 11, 0.7);
-    color: #FFFFFF;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), 0 0 18px rgba(245, 158, 11, 0.45);
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.3) 0%, rgba(245, 158, 11, 0.18) 55%, rgba(120, 53, 15, 0.48) 100%);
+    border: 1px solid rgba(251, 191, 36, 0.52);
+    color: #FEF3C7;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), 0 0 18px rgba(245, 158, 11, 0.34);
 }
 
 /* 3D Tactile Copy Button */
@@ -15310,7 +15441,9 @@ body[data-theme="light"] .toggle-slider {
     font-size: 0.76rem;
     font-weight: 700;
     color: #00F2FE;
-    background: linear-gradient(145deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.85) 100%);
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.65) 0%, rgba(30, 41, 59, 0.45) 100%);
+    backdrop-filter: blur(12px) saturate(175%);
+    -webkit-backdrop-filter: blur(12px) saturate(175%);
     border: 1px solid rgba(0, 242, 254, 0.4);
     position: relative;
     overflow: hidden;
@@ -15381,25 +15514,32 @@ body[data-theme="light"] .toggle-slider {
 }
 
 [data-theme="light"] .method-icon-box.method-icon-3d {
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), inset 0 1px 1px #FFFFFF, inset 0 -2px 3px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.1), inset 0 1.2px 1.5px #FFFFFF, inset 0 -1.5px 2px rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .method-icon-box.method-icon-3d svg {
+    filter: none;
 }
 
 [data-theme="light"] .method-icon-cyan {
-    background: linear-gradient(145deg, #00C6FF 0%, #0072FF 100%);
-    border: 1px solid rgba(0, 114, 255, 0.5);
-    box-shadow: 0 4px 14px rgba(0, 114, 255, 0.3);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(186, 230, 253, 0.72) 100%);
+    border: 1px solid rgba(0, 123, 167, 0.32);
+    color: #007BA7;
+    box-shadow: 0 6px 14px rgba(0, 123, 167, 0.2);
 }
 
 [data-theme="light"] .method-icon-emerald {
-    background: linear-gradient(145deg, #34D399 0%, #059669 100%);
-    border: 1px solid rgba(5, 150, 105, 0.5);
-    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(167, 243, 208, 0.72) 100%);
+    border: 1px solid rgba(5, 150, 105, 0.32);
+    color: #059669;
+    box-shadow: 0 6px 14px rgba(5, 150, 105, 0.2);
 }
 
 [data-theme="light"] .method-icon-amber {
-    background: linear-gradient(145deg, #FBBF24 0%, #D97706 100%);
-    border: 1px solid rgba(217, 119, 6, 0.5);
-    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.3);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(254, 240, 199, 0.76) 100%);
+    border: 1px solid rgba(217, 119, 6, 0.32);
+    color: #D97706;
+    box-shadow: 0 6px 14px rgba(217, 119, 6, 0.2);
 }
 
 [data-theme="light"] .btn-copy, [data-theme="light"] .btn-copy-3d {
