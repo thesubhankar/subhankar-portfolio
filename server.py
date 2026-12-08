@@ -1797,6 +1797,105 @@ def ensure_contact_messages_table(conn):
         """)
         conn.commit()
 
+def send_contact_email_via_https_api(name, sender_email, subject, body_text):
+    """Send contact emails over HTTPS (Port 443), which works on Render Free Tier unlike blocked SMTP ports."""
+    recipient = get_clean_env(["CONTACT_RECIPIENT_EMAIL"], CONTACT_RECIPIENT_EMAIL)
+    text_body = (
+        f"New message from your Data Science Portfolio:\n\n"
+        f"Name: {name}\n"
+        f"Email: {sender_email}\n"
+        f"Subject: {subject}\n\n"
+        f"Message:\n{body_text}\n"
+    )
+
+    # 1. Resend REST API (Free tier: https://resend.com -> RESEND_API_KEY)
+    resend_key = get_clean_env(["RESEND_API_KEY"])
+    if resend_key:
+        try:
+            resend_from = get_clean_env(["RESEND_FROM_EMAIL"], "Portfolio Contact <onboarding@resend.dev>")
+            payload = json.dumps({
+                "from": resend_from,
+                "to": [recipient],
+                "reply_to": sender_email,
+                "subject": f"Portfolio Contact: {subject}",
+                "text": text_body
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.resend.com/emails",
+                data=payload,
+                method="POST",
+                headers={
+                    "Authorization": f"Bearer {resend_key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "SubhankarPortfolio/1.0"
+                }
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                if 200 <= resp.status < 300:
+                    return "resend"
+        except Exception as e:
+            print("[Contact Resend Error]:", e)
+
+    # 2. Brevo REST API (Free tier: https://brevo.com -> BREVO_API_KEY)
+    brevo_key = get_clean_env(["BREVO_API_KEY"])
+    if brevo_key:
+        try:
+            sender_addr = get_clean_env(["BREVO_SENDER_EMAIL", "SMTP_USER"], recipient)
+            payload = json.dumps({
+                "sender": {"name": "Portfolio Contact", "email": sender_addr},
+                "to": [{"email": recipient, "name": "Subhankar Giri"}],
+                "replyTo": {"email": sender_email, "name": name},
+                "subject": f"Portfolio Contact: {subject}",
+                "textContent": text_body
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=payload,
+                method="POST",
+                headers={
+                    "api-key": brevo_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                }
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                if 200 <= resp.status < 300:
+                    return "brevo"
+        except Exception as e:
+            print("[Contact Brevo Error]:", e)
+
+    # 3. Web3Forms REST API (Free: https://web3forms.com -> WEB3FORMS_ACCESS_KEY)
+    w3f_key = get_clean_env(["WEB3FORMS_ACCESS_KEY"])
+    if w3f_key:
+        try:
+            payload = json.dumps({
+                "access_key": w3f_key,
+                "name": name,
+                "email": sender_email,
+                "subject": f"New Portfolio Message: {subject}",
+                "message": body_text,
+                "from_name": "Subhankar Portfolio"
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.web3forms.com/submit",
+                data=payload,
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "Mozilla/5.0"
+                }
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                raw = resp.read().decode("utf-8", "ignore")
+                parsed = json.loads(raw) if raw else {}
+                if resp.status == 200 and parsed.get("success"):
+                    return "web3forms"
+        except Exception as e:
+            print("[Contact Web3Forms Error]:", e)
+
+    return None
+
 def send_contact_email_via_smtp(name, sender_email, subject, body_text):
     smtp_user = get_clean_env(["SMTP_USER", "GMAIL_USER", "MAIL_USERNAME"])
     smtp_pass = get_clean_env(["SMTP_PASS", "GMAIL_APP_PASSWORD", "MAIL_PASSWORD"])
@@ -1846,7 +1945,7 @@ def try_server_formsubmit(name, sender_email, subject, body_text):
                 "User-Agent": "Mozilla/5.0"
             }
         )
-        with urllib.request.urlopen(req, timeout=4) as resp:
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
             raw = resp.read().decode("utf-8", "ignore")
             parsed = json.loads(raw) if raw else {}
             return resp.status == 200 and (parsed.get("success") in (True, "true", None))
@@ -1872,7 +1971,11 @@ def receive_contact_message():
     delivery_method = "formsubmit" if already_emailed else "inbox"
 
     if not emailed_now:
-        if send_contact_email_via_smtp(name, sender_email, subject, body_text):
+        https_provider = send_contact_email_via_https_api(name, sender_email, subject, body_text)
+        if https_provider:
+            emailed_now = True
+            delivery_method = https_provider
+        elif send_contact_email_via_smtp(name, sender_email, subject, body_text):
             emailed_now = True
             delivery_method = "smtp"
         elif try_server_formsubmit(name, sender_email, subject, body_text):
