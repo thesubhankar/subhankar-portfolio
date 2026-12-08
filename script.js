@@ -3394,7 +3394,7 @@ function initCopyButtons() {
 
 /* --------------------------------------------------------------------------
 
-   11. Contact Form (EmailJS Integration with Multi-Fallback Support)
+   11. Contact Form (FormSubmit Primary Delivery with Direct Email Fallback)
 
    -------------------------------------------------------------------------- */
 
@@ -3518,41 +3518,9 @@ function initContactForm() {
 
         }
 
-        // Comprehensive parameter map ensuring compatibility with any EmailJS template variable names
-
-        const templateParams = {
-
-            from_name: name,
-
-            name: name,
-
-            user_name: name,
-
-            sender_name: name,
-
-            from_email: email,
-
-            email: email,
-
-            user_email: email,
-
-            reply_to: email,
-
-            subject: subject,
-
-            title: subject,
-
-            message: message,
-
-            message_html: message,
-
-            to_name: "Subhankar Giri",
-
-            to_email: "thesubhankar.giri992@gmail.com"
-
-        };
-
         let sentSuccessfully = false;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 9000) : null;
 
         // Primary Delivery: FormSubmit AJAX API directly delivering to Subhankar's Gmail
         try {
@@ -3562,6 +3530,7 @@ function initContactForm() {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json'
                 },
+                signal: controller ? controller.signal : undefined,
                 body: JSON.stringify({
                     name: name,
                     email: email,
@@ -3573,31 +3542,14 @@ function initContactForm() {
                 })
             });
 
-            if (fsRes.ok) {
+            if (timeoutId) clearTimeout(timeoutId);
+            const fsData = await fsRes.json().catch(() => ({}));
+            if (fsRes.ok && (fsData.success === undefined || fsData.success === true || fsData.success === 'true')) {
                 sentSuccessfully = true;
-            } else {
-                const fsData = await fsRes.json().catch(() => ({}));
-                if (fsData && fsData.success === "true") {
-                    sentSuccessfully = true;
-                }
             }
         } catch (fsErr) {
+            if (timeoutId) clearTimeout(timeoutId);
             console.warn('FormSubmit primary delivery notice:', fsErr);
-        }
-
-        // Secondary Backup: Netlify Forms if hosted on Netlify
-        if (!sentSuccessfully) {
-            try {
-                const formData = new FormData(form);
-                const netlifyRes = await fetch('/', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                    body: new URLSearchParams(formData).toString()
-                });
-                if (netlifyRes.ok) {
-                    sentSuccessfully = true;
-                }
-            } catch (_) {}
         }
 
         if (sentSuccessfully) {

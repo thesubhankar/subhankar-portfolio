@@ -2512,7 +2512,7 @@
 
                                 <!-- Contact Right: Interactive Form -->
                                 <div class="contact-form-column">
-                                    <form class="notebook-contact-form" id="contactForm" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+                                    <form class="notebook-contact-form" id="contactForm" name="contact" method="POST">
                                         <!-- Animated Success Popup Overlay -->
                                         <div class="contact-success-overlay" id="contactSuccessOverlay" style="display: none;">
                                             <div class="success-popup-card">
@@ -2527,9 +2527,6 @@
                                                 <button type="button" class="btn btn-primary btn-sm" id="closeSuccessPopupBtn" style="margin-top: 6px;">Send Another Message</button>
                                             </div>
                                         </div>
-
-                                        <input type="hidden" name="form-name" value="contact">
-                                        <p style="display:none"><label>Don't fill this out: <input name="bot-field"></label></p>
 
                                         <div class="form-group">
                                             <label for="formName" class="form-label">Full Name</label>
@@ -2642,8 +2639,7 @@
     </div>
 
     <!-- Script Assets -->
-    <script src="config.js?v=13"></script>
-    <script src="script.js?v=41"></script>
+    <script src="script.js?v=42"></script>
 </body>
 
 </html>

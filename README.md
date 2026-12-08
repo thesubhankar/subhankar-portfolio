@@ -20,7 +20,6 @@
 ├── index.html                  # Main Jupyter-style interactive portfolio
 ├── style.css                   # 3D Liquid Glass & Light/Dark theme styles
 ├── script.js                   # Dynamic portfolio sync, 3D laptop showcase & heatmap
-├── config.js                   # Client EmailJS configuration
 ├── admin.html                  # Admin Studio authentication & management UI
 ├── admin.css                   # Admin Studio styling & responsive layout
 ├── admin.js                    # Real-time CRUD, asset upload & sync engine
