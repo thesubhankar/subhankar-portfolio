@@ -327,6 +327,9 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                 renderEducation();
                 renderExperience();
                 renderResume();
+                if (isKernelAuthenticated) {
+                    loadAdminMessages();
+                }
 
                 if (statusDot) statusDot.className = 'status-indicator-dot idle';
                 if (statusText) statusText.textContent = 'Python 3 | admin';
@@ -2937,7 +2940,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             initAdminMobileDrawer();
             renderFromLocalCache(); // Instantaneous 0ms render from cache!
             const hash = window.location.hash.replace('#', '');
-            if (hash && ['projects', 'certificates', 'skills', 'education', 'experience', 'resume'].includes(hash)) {
+            if (hash && ['projects', 'certificates', 'skills', 'education', 'experience', 'resume', 'messages'].includes(hash)) {
                 switchPage(hash);
             }
             checkAuth();
@@ -3020,3 +3023,96 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
         window.cancelExpEdit = cancelExpEdit;
 
 });
+
+        // =========================================================================
+        // 7. Contact Messages Inbox Manager
+        // =========================================================================
+        let ADMIN_MESSAGES = [];
+
+        async function loadAdminMessages() {
+            const container = document.getElementById('messagesListContainer');
+            const badge = document.getElementById('messagesCountBadge');
+            try {
+                const res = await fetch('/api/admin/messages?_t=' + Date.now(), { cache: 'no-store' });
+                if (res.status === 401) {
+                    if (badge) badge.innerText = 'Session Locked';
+                    if (container) {
+                        container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--text-muted); font-family:var(--font-mono);">🔒 Please sign in again to view private visitor messages.</div>`;
+                    }
+                    return;
+                }
+                const d = await res.json();
+                if (res.ok && d && d.success) {
+                    ADMIN_MESSAGES = d.messages || [];
+                    renderMessages();
+                }
+            } catch (err) {
+                console.warn('Error fetching admin messages:', err);
+            }
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('messagesListContainer');
+            const badge = document.getElementById('messagesCountBadge');
+            if (!container) return;
+
+            if (badge) {
+                badge.innerText = `${ADMIN_MESSAGES.length} Message${ADMIN_MESSAGES.length === 1 ? '' : 's'}`;
+            }
+
+            if (ADMIN_MESSAGES.length === 0) {
+                container.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:2.5rem; color:var(--text-muted); font-family:var(--font-mono);">📭 No visitor messages yet. Messages submitted from the portfolio Contact page will appear here!</div>`;
+                return;
+            }
+
+            container.innerHTML = ADMIN_MESSAGES.map(m => {
+                const statusBadge = m.emailed
+                    ? `<span class="tech-chip" style="color:#10B981; border-color:rgba(16,185,129,0.4);">✉️ Emailed + Saved</span>`
+                    : `<span class="tech-chip" style="color:#38BDF8; border-color:rgba(56,189,248,0.4);">📥 Saved in Inbox</span>`;
+                const mailtoHref = `mailto:${encodeURIComponent(m.email || '')}?subject=${encodeURIComponent('Re: ' + (m.subject || 'Portfolio Inquiry'))}`;
+                return `
+                    <div class="admin-item-card" style="justify-content:flex-start; gap:0.75rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.65rem; flex-wrap:wrap;">
+                            <div>
+                                <div class="admin-item-title">${escapeHtml(m.subject || 'Portfolio Inquiry')}</div>
+                                <div class="admin-item-meta">${escapeHtml(m.name || '')} · ${escapeHtml(m.email || '')}</div>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div style="font-size:0.84rem; color:var(--text-main); line-height:1.55; white-space:pre-wrap; word-break:break-word; padding:0.65rem 0.75rem; border-radius:10px; background:var(--bg-pill); border:var(--border-card);">
+                            ${escapeHtml(m.message || '')}
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:0.35rem; gap:0.5rem; flex-wrap:wrap;">
+                            <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">${escapeHtml(m.createdAt || '')}</span>
+                            <div class="admin-item-actions" style="display:flex; gap:0.5rem;">
+                                <a href="${mailtoHref}" class="btn-3d btn-3d-view" style="padding:0.35rem 0.75rem; font-size:0.76rem; text-decoration:none;">
+                                    <span>↩️ Reply</span>
+                                </a>
+                                <button type="button" onclick="deleteAdminMessage(${Number(m.id)})" class="btn-3d btn-3d-delete" style="padding:0.35rem 0.75rem; font-size:0.76rem;">
+                                    <span>🗑️ Delete</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function deleteAdminMessage(msgId) {
+            if (!confirm('Delete this message permanently?')) return;
+            try {
+                const res = await fetch(`/api/admin/messages/${msgId}`, { method: 'DELETE' });
+                if (res.ok) {
+                    ADMIN_MESSAGES = ADMIN_MESSAGES.filter(m => Number(m.id) !== Number(msgId));
+                    renderMessages();
+                    showNotify('Message deleted from inbox.');
+                } else {
+                    showNotify('Failed to delete message.', false);
+                }
+            } catch (err) {
+                showNotify('Network error deleting message.', false);
+            }
+        }
+
+        window.loadAdminMessages = loadAdminMessages;
+        window.deleteAdminMessage = deleteAdminMessage;

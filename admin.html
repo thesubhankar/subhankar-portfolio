@@ -16,7 +16,7 @@
 
                 // 2. Instant Deep-Link Hash Activator (Prevents jump on direct section links)
                 var hash = window.location.hash.replace('#', '');
-                var validAdminPages = ['projects', 'certificates', 'skills', 'education', 'experience', 'resume'];
+                var validAdminPages = ['projects', 'certificates', 'skills', 'education', 'experience', 'resume', 'messages'];
                 if (hash && validAdminPages.indexOf(hash) !== -1 && hash !== 'projects') {
                     document.addEventListener('DOMContentLoaded', function () {
                         var defaultPage = document.querySelector('.notebook-page.active');
@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=43">
-    <link rel="stylesheet" href="admin.css?v=45">
+    <link rel="stylesheet" href="admin.css?v=46">
 </head>
 
 <body data-theme="dark">
@@ -157,6 +157,11 @@
                     <a href="#resume" class="sidebar-nav-item" data-page="resume" onclick="switchPage('resume', event)">
                         <span class="nav-num">[6]</span>
                         <span class="nav-text">Resume</span>
+                        <span class="nav-dot"></span>
+                    </a>
+                    <a href="#messages" class="sidebar-nav-item" data-page="messages" onclick="switchPage('messages', event)">
+                        <span class="nav-num">[7]</span>
+                        <span class="nav-text">Messages</span>
                         <span class="nav-dot"></span>
                     </a>
                 </nav>
@@ -800,6 +805,32 @@
                 </div>
             </section>
 
+            <!-- ============================================================
+                 [7] CONTACT MESSAGES INBOX (#page-messages)
+                 ============================================================ -->
+            <section class="notebook-page" id="page-messages" data-page="messages">
+                <div class="cell-md-header">
+                    <span class="md-tag">📩 Contact Messages Inbox</span>
+                </div>
+
+                <div class="admin-panel-card">
+                    <div class="admin-card-header">
+                        <h3 class="admin-card-title">💬 Visitor Messages &amp; Inquiries</h3>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span id="messagesCountBadge" class="tech-chip" style="color: #00F2FE; border-color: rgba(0, 242, 254, 0.4);">Loading...</span>
+                            <button type="button" class="btn-3d btn-3d-view" onclick="loadAdminMessages()" style="padding: 0.35rem 0.75rem; font-size: 0.75rem;">
+                                <span>🔄 Refresh</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="cell-output-card">
+                        <div id="messagesListContainer" class="admin-cards-grid">
+                            <!-- Rendered dynamically by renderMessages() -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -953,6 +984,6 @@
     <!-- ============================================================
          ADMIN SCRIPTS & LOGIC
          ============================================================ -->
-    <script src="admin.js?v=44"></script>
+    <script src="admin.js?v=45"></script>
 </body>
 </html>

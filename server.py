@@ -5,6 +5,10 @@ import time
 import re
 import base64
 import mimetypes
+import smtplib
+import ssl
+import urllib.request
+from email.message import EmailMessage
 from flask import Flask, request, jsonify, send_from_directory, session, redirect, send_file
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
@@ -926,7 +930,9 @@ def get_portfolio_data():
                 })
         proj["skills"] = formatted_skills
 
-    resp = jsonify(data)
+    resp_data = dict(data)
+    resp_data.pop("contactMessages", None)
+    resp = jsonify(resp_data)
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     resp.headers["Pragma"] = "no-cache"
     resp.headers["Expires"] = "0"
@@ -993,6 +999,7 @@ def admin_login():
 
     if is_valid_user and is_valid_pass:
         token = f"admin_token_{int(time.time())}"
+        session.permanent = True
         session["admin"] = True
         return jsonify({
             "success": True, 
@@ -1768,6 +1775,225 @@ def delete_experience(exp_id):
     data["experience"] = [e for e in data.get("experience", []) if e.get("id") != exp_id]
     save_data(data)
     return jsonify({"success": True, "message": "Experience milestone deleted"})
+
+# =========================================================================
+# 6. Contact Form Submission & Admin Messages Inbox
+# =========================================================================
+CONTACT_RECIPIENT_EMAIL = "thesubhankar.giri992@gmail.com"
+
+def ensure_contact_messages_table(conn):
+    with conn.cursor() as cur:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS contact_messages (
+                id SERIAL PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                email VARCHAR(255) NOT NULL,
+                subject VARCHAR(500) NOT NULL,
+                message TEXT NOT NULL,
+                delivery_method VARCHAR(64) DEFAULT 'inbox',
+                emailed BOOLEAN DEFAULT FALSE,
+                created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+        conn.commit()
+
+def send_contact_email_via_smtp(name, sender_email, subject, body_text):
+    smtp_user = get_clean_env(["SMTP_USER", "GMAIL_USER", "MAIL_USERNAME"])
+    smtp_pass = get_clean_env(["SMTP_PASS", "GMAIL_APP_PASSWORD", "MAIL_PASSWORD"])
+    if not smtp_user or not smtp_pass:
+        return False
+    recipient = get_clean_env(["CONTACT_RECIPIENT_EMAIL"], CONTACT_RECIPIENT_EMAIL)
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = f"Portfolio Contact: {subject}"
+        msg["From"] = smtp_user
+        msg["To"] = recipient
+        msg["Reply-To"] = sender_email
+        msg.set_content(
+            f"New message from your Data Science Portfolio:\n\n"
+            f"Name: {name}\n"
+            f"Email: {sender_email}\n"
+            f"Subject: {subject}\n\n"
+            f"Message:\n{body_text}\n"
+        )
+        ctx = ssl.create_default_context()
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8, context=ctx) as server:
+            server.login(smtp_user, smtp_pass)
+            server.send_message(msg)
+        return True
+    except Exception as e:
+        print("[Contact SMTP Error]:", e)
+        return False
+
+def try_server_formsubmit(name, sender_email, subject, body_text):
+    try:
+        payload = json.dumps({
+            "name": name,
+            "email": sender_email,
+            "subject": subject,
+            "message": body_text,
+            "_subject": f"New Portfolio Message from {name}: {subject}",
+            "_template": "table",
+            "_captcha": "false"
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"https://formsubmit.co/ajax/{CONTACT_RECIPIENT_EMAIL}",
+            data=payload,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "User-Agent": "Mozilla/5.0"
+            }
+        )
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            raw = resp.read().decode("utf-8", "ignore")
+            parsed = json.loads(raw) if raw else {}
+            return resp.status == 200 and (parsed.get("success") in (True, "true", None))
+    except Exception:
+        return False
+
+# Offline / local dev fallback list (Postgres contact_messages table is used in production)
+_OFFLINE_CONTACT_MESSAGES = []
+
+@app.route("/api/contact", methods=["POST"])
+def receive_contact_message():
+    req = request.get_json(silent=True) or request.form.to_dict() or {}
+    name = str(req.get("name", "")).strip()[:250]
+    sender_email = str(req.get("email", "")).strip()[:250]
+    subject = (str(req.get("subject", "")).strip() or "Portfolio Inquiry")[:490]
+    body_text = str(req.get("message", "")).strip()[:8000]
+    already_emailed = bool(req.get("already_emailed", False))
+
+    if not name or not sender_email or not body_text:
+        return jsonify({"success": False, "error": "Name, email, and message are required."}), 400
+
+    emailed_now = already_emailed
+    delivery_method = "formsubmit" if already_emailed else "inbox"
+
+    if not emailed_now:
+        if send_contact_email_via_smtp(name, sender_email, subject, body_text):
+            emailed_now = True
+            delivery_method = "smtp"
+        elif try_server_formsubmit(name, sender_email, subject, body_text):
+            emailed_now = True
+            delivery_method = "formsubmit"
+
+    saved = False
+    msg_id = int(time.time() * 1000)
+    conn = get_db_connection()
+    if conn:
+        try:
+            ensure_contact_messages_table(conn)
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO contact_messages (name, email, subject, message, delivery_method, emailed)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id;
+                    """,
+                    (name, sender_email, subject, body_text, delivery_method, emailed_now)
+                )
+                msg_id = cur.fetchone()[0]
+                conn.commit()
+            conn.close()
+            saved = True
+        except Exception as e:
+            print("[Contact DB Error]:", e)
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+
+    if not saved:
+        # Offline / no-DB fallback list so local dev works without touching schema.sql
+        _OFFLINE_CONTACT_MESSAGES.insert(0, {
+            "id": msg_id,
+            "name": name,
+            "email": sender_email,
+            "subject": subject,
+            "message": body_text,
+            "deliveryMethod": delivery_method,
+            "emailed": emailed_now,
+            "createdAt": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+        })
+        del _OFFLINE_CONTACT_MESSAGES[100:]
+        saved = True
+
+    return jsonify({
+        "success": True,
+        "id": msg_id,
+        "saved": saved,
+        "emailed": emailed_now,
+        "deliveryMethod": delivery_method
+    }), 200
+
+@app.route("/api/admin/messages", methods=["GET"])
+def get_admin_messages():
+    if not session.get("admin"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db_connection()
+    if conn:
+        try:
+            ensure_contact_messages_table(conn)
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, name, email, subject, message, delivery_method, emailed, created_at
+                    FROM contact_messages
+                    ORDER BY created_at DESC, id DESC
+                    LIMIT 100;
+                """)
+                rows = cur.fetchall()
+            conn.close()
+            messages = [
+                {
+                    "id": r[0],
+                    "name": r[1],
+                    "email": r[2],
+                    "subject": r[3],
+                    "message": r[4],
+                    "deliveryMethod": r[5],
+                    "emailed": bool(r[6]),
+                    "createdAt": r[7].strftime("%Y-%m-%d %H:%M UTC") if r[7] else ""
+                }
+                for r in rows
+            ]
+            return jsonify({"success": True, "messages": messages}), 200
+        except Exception as e:
+            print("[Admin Messages Fetch Error]:", e)
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+    return jsonify({"success": True, "messages": _OFFLINE_CONTACT_MESSAGES}), 200
+
+@app.route("/api/admin/messages/<int:msg_id>", methods=["DELETE"])
+def delete_admin_message(msg_id):
+    if not session.get("admin"):
+        return jsonify({"error": "Unauthorized"}), 401
+
+    conn = get_db_connection()
+    if conn:
+        try:
+            ensure_contact_messages_table(conn)
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM contact_messages WHERE id = %s;", (msg_id,))
+                conn.commit()
+            conn.close()
+            return jsonify({"success": True, "message": "Message deleted"}), 200
+        except Exception as e:
+            print("[Admin Message Delete Error]:", e)
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+
+    _OFFLINE_CONTACT_MESSAGES[:] = [m for m in _OFFLINE_CONTACT_MESSAGES if int(m.get("id", -1)) != msg_id]
+    return jsonify({"success": True, "message": "Message deleted"}), 200
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
