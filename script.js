@@ -3518,12 +3518,11 @@ function initContactForm() {
 
         }
 
-        let formsubmitSucceeded = false;
-        let serverSaved = false;
+        let sentSuccessfully = false;
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 9000) : null;
 
-        // Primary Email Delivery: FormSubmit AJAX API (with 4.5s timeout so outages never stall UI)
-        const fsController = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const fsTimeout = fsController ? setTimeout(() => fsController.abort(), 4500) : null;
+        // Primary Delivery: FormSubmit AJAX API directly delivering to Subhankar's Gmail
         try {
             const fsRes = await fetch('https://formsubmit.co/ajax/thesubhankar.giri992@gmail.com', {
                 method: 'POST',
@@ -3531,7 +3530,7 @@ function initContactForm() {
                     'Content-Type': 'application/json',
                     'Accept': 'application/json'
                 },
-                signal: fsController ? fsController.signal : undefined,
+                signal: controller ? controller.signal : undefined,
                 body: JSON.stringify({
                     name: name,
                     email: email,
@@ -3543,46 +3542,15 @@ function initContactForm() {
                 })
             });
 
-            if (fsTimeout) clearTimeout(fsTimeout);
+            if (timeoutId) clearTimeout(timeoutId);
             const fsData = await fsRes.json().catch(() => ({}));
             if (fsRes.ok && (fsData.success === undefined || fsData.success === true || fsData.success === 'true')) {
-                formsubmitSucceeded = true;
+                sentSuccessfully = true;
             }
         } catch (fsErr) {
-            if (fsTimeout) clearTimeout(fsTimeout);
-            console.warn('FormSubmit delivery notice:', fsErr);
+            if (timeoutId) clearTimeout(timeoutId);
+            console.warn('FormSubmit primary delivery notice:', fsErr);
         }
-
-        // Reliable Render Backend Persistence & Optional SMTP Fallback (/api/contact)
-        const apiController = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const apiTimeout = apiController ? setTimeout(() => apiController.abort(), 8000) : null;
-        try {
-            const apiRes = await fetch('/api/contact', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                signal: apiController ? apiController.signal : undefined,
-                body: JSON.stringify({
-                    name: name,
-                    email: email,
-                    subject: subject,
-                    message: message,
-                    already_emailed: formsubmitSucceeded
-                })
-            });
-            if (apiTimeout) clearTimeout(apiTimeout);
-            const apiData = await apiRes.json().catch(() => ({}));
-            if (apiRes.ok && apiData && apiData.success) {
-                serverSaved = true;
-            }
-        } catch (apiErr) {
-            if (apiTimeout) clearTimeout(apiTimeout);
-            console.warn('Backend contact delivery notice:', apiErr);
-        }
-
-        const sentSuccessfully = formsubmitSucceeded || serverSaved;
 
         if (sentSuccessfully) {
 
