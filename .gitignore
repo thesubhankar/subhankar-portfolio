@@ -33,3 +33,9 @@ dist/
 # Flask & Database
 database/*.db
 backend/uploads/
+
+# Local-only notes, unused scripts & separate GitHub profile assets (not needed on GitHub repo)
+Portfolio structure folder/
+github-profile/
+minify.py
+
