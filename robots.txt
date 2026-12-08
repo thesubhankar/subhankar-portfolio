@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://thesubhankar.netlify.app/sitemap.xml
+Sitemap: https://thesubhankarx.onrender.com/sitemap.xml
