@@ -374,7 +374,7 @@ select,
     -webkit-tap-highlight-color: transparent;
 }
 
-/* Smooth notebook page rendering without height-clamping bugs */
+/* Smooth notebook page rendering without height-clamping or compositor-lock bugs */
 
 .notebook-page {
 
@@ -396,21 +396,39 @@ select,
 
 .achievement-metric-card,
 
-.github-dashboard-card {
+.github-dashboard-card,
 
-    transform: translateZ(0);
+.contact-method-card,
 
-    -webkit-transform: translateZ(0);
+.contact-form-card {
 
-    -webkit-backface-visibility: hidden;
-
-    backface-visibility: hidden;
+    contain: layout style;
 
 }
 
-/* Disable expensive GPU-taxing backdrop filters on mobile and tablet devices */
+/* Promote fixed chrome onto its own compositor layer so page scrolling never repaints it */
+.notebook-sidebar,
+.mobile-header,
+.mobile-drawer-overlay {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* Lightweight GPU compositor scrolling on mobile and tablet (eliminates backdrop-filter scroll jank while keeping Liquid Glass surfaces) */
 
 @media (max-width: 1024px) {
+
+    .mobile-header {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background-color: rgba(11, 15, 25, 0.94) !important;
+    }
+
+    [data-theme="light"] .mobile-header {
+        background-color: rgba(248, 250, 252, 0.94) !important;
+    }
 
     .project-featured-card,
     .project-card,
@@ -420,7 +438,22 @@ select,
     .project-carousel-arrow,
     .snake-grid-wrapper,
     .snake-status-pill,
-    .graph-sync-pill {
+    .graph-sync-pill,
+    .stat-card,
+    .about-info-card,
+    .objective-card-styled,
+    .summary-item,
+    .hero-badge,
+    .btn-liquid-glass,
+    .btn-section-nav,
+    .btn-kernel,
+    .method-icon-box.method-icon-3d,
+    .social-icon-btn,
+    .btn-copy-3d,
+    .cert-badge-circle,
+    .github-stat-card,
+    .github-dashboard-card,
+    .sidebar-admin-link {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
     }
@@ -445,7 +478,9 @@ select,
 
 html {
 
-    scroll-behavior: smooth;
+    scroll-behavior: auto;
+
+    overscroll-behavior-y: auto;
 
     font-size: 16px;
 
@@ -453,9 +488,7 @@ html {
 
     -webkit-tap-highlight-color: transparent;
 
-    overflow-x: hidden;
-
-    overflow-y: auto;
+    overflow-x: clip;
 
     width: 100%;
 
@@ -481,9 +514,13 @@ body {
 
     max-width: 100%;
 
-    overflow-x: hidden;
+    overflow-x: clip;
 
     overflow-y: visible;
+
+    overscroll-behavior-y: auto;
+
+    touch-action: pan-y;
 
     position: relative;
 
@@ -676,6 +713,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     z-index: 1000;
 
     overflow-y: auto;
+
+    overscroll-behavior-y: contain;
+
+    -webkit-overflow-scrolling: touch;
 
     transition: transform var(--transition-normal);
 
@@ -1089,22 +1130,24 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* 3D Liquid Glass Button for Admin Studio Link */
 .sidebar-admin-link {
-    width: 100%;
+    width: fit-content;
+    max-width: 100%;
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    padding: 0.56rem 0.95rem;
-    font-size: 0.8rem;
+    gap: 0.42rem;
+    padding: 0.42rem 0.82rem;
+    font-size: 0.75rem;
     font-family: var(--font-mono);
     font-weight: 700;
     letter-spacing: 0.02em;
     color: #E0FCFF !important;
     background: linear-gradient(135deg, rgba(0, 242, 254, 0.22) 0%, rgba(13, 163, 223, 0.12) 55%, rgba(15, 23, 42, 0.45) 100%);
-    backdrop-filter: blur(16px) saturate(190%);
-    -webkit-backdrop-filter: blur(16px) saturate(190%);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
     border: 1px solid rgba(0, 242, 254, 0.42);
-    border-radius: 13px;
+    border-radius: 11px;
     text-decoration: none;
     position: relative;
     overflow: hidden;
@@ -1130,7 +1173,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     right: 2px;
     height: 48%;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.08) 60%, transparent 100%);
-    border-radius: 11px 11px 16px 16px / 11px 11px 5px 5px;
+    border-radius: 9px 9px 14px 14px / 9px 9px 4px 4px;
     pointer-events: none;
     z-index: 2;
 }
@@ -1139,7 +1182,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: 13px;
+    border-radius: 11px;
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -1.5px 2px rgba(0, 0, 0, 0.3);
     pointer-events: none;
     z-index: 3;

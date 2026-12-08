@@ -603,7 +603,7 @@ function navigateToPage(pageId, updateHistory = true) {
 
         }
 
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'instant' });
 
         updateNavLinks(pageId);
 
@@ -3652,6 +3652,22 @@ function init3DTiltEffect() {
 
     if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
 
+    // Suppress tilt layout reads while page is actively scrolling for silky 120Hz trackpad/wheel feel
+    let isPageScrolling = false;
+    let scrollReleaseTimer = null;
+    if (!window._sgScrollPerfBound) {
+        window._sgScrollPerfBound = true;
+        window.addEventListener('scroll', () => {
+            isPageScrolling = true;
+            window._sgIsPageScrolling = true;
+            if (scrollReleaseTimer) clearTimeout(scrollReleaseTimer);
+            scrollReleaseTimer = setTimeout(() => {
+                isPageScrolling = false;
+                window._sgIsPageScrolling = false;
+            }, 130);
+        }, { passive: true });
+    }
+
     const tiltSelectors = [
 
         '.skill-category-card',
@@ -3696,6 +3712,8 @@ function init3DTiltEffect() {
 
         card.addEventListener('mouseenter', () => {
 
+            if (isPageScrolling || window._sgIsPageScrolling) return;
+
             isHovered = true;
 
             card.style.transition = 'transform 0.08s ease-out, box-shadow 0.25s ease, border-color 0.25s ease';
@@ -3704,7 +3722,7 @@ function init3DTiltEffect() {
 
         card.addEventListener('mousemove', (e) => {
 
-            if (!isHovered) return;
+            if (isPageScrolling || window._sgIsPageScrolling || !isHovered) return;
 
             if (rafId) cancelAnimationFrame(rafId);
 
@@ -3846,9 +3864,11 @@ function initLaptop3DMovable() {
 
     }
 
-    // Dynamic mouse move ONLY when pointer is directly over the laptop mockup
+    // Dynamic mouse move ONLY when pointer is directly over the laptop mockup (and not scrolling)
 
     laptopMockup.addEventListener('mouseenter', () => {
+
+        if (window._sgIsPageScrolling) return;
 
         isHovered = true;
 
@@ -3858,7 +3878,7 @@ function initLaptop3DMovable() {
 
     laptopMockup.addEventListener('mousemove', (e) => {
 
-        if (isDragging) return;
+        if (isDragging || window._sgIsPageScrolling || !isHovered) return;
 
         const rect = laptopMockup.getBoundingClientRect();
 
@@ -3964,11 +3984,13 @@ function initLaptop3DMovable() {
 
     });
 
-    // Touch events for mobile/tablet smooth rotation
+    // Touch events for mobile/tablet smooth rotation (never hijack vertical page scroll!)
 
     let touchStartX = 0;
 
     let touchStartY = 0;
+
+    let touchIntent = null;
 
     laptopMockup.addEventListener('touchstart', (e) => {
 
@@ -3978,7 +4000,7 @@ function initLaptop3DMovable() {
 
             touchStartY = e.touches[0].clientY;
 
-            requestRender();
+            touchIntent = null;
 
         }
 
@@ -3991,6 +4013,14 @@ function initLaptop3DMovable() {
             const dx = e.touches[0].clientX - touchStartX;
 
             const dy = e.touches[0].clientY - touchStartY;
+
+            if (!touchIntent && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+
+                touchIntent = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical';
+
+            }
+
+            if (touchIntent !== 'horizontal') return;
 
             targetRotateY = Math.max(-18, Math.min(18, dx * 0.15));
 
@@ -4006,15 +4036,21 @@ function initLaptop3DMovable() {
 
     laptopMockup.addEventListener('touchend', () => {
 
-        targetRotateX = 0;
+        if (touchIntent === 'horizontal') {
 
-        targetRotateY = 0;
+            targetRotateX = 0;
 
-        targetTranslateZ = 0;
+            targetRotateY = 0;
 
-        requestRender();
+            targetTranslateZ = 0;
 
-    });
+            requestRender();
+
+        }
+
+        touchIntent = null;
+
+    }, { passive: true });
 
 }
 
