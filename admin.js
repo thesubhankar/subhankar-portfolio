@@ -415,9 +415,13 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
             const badgeEl = document.getElementById('profilePhotoStatusBadge');
             const metaEl = document.getElementById('adminProfileMetaText');
             const resetBtn = document.getElementById('profileResetBtn');
+            const viewBtn = document.getElementById('profileViewBtn');
 
             if (previewImg && !profileSelectedFile) {
                 previewImg.src = rawPath;
+            }
+            if (viewBtn && !profileSelectedFile) {
+                viewBtn.href = rawPath + (prof.updatedAt ? `?t=${prof.updatedAt}` : '');
             }
             document.querySelectorAll('.avatar-profile-img').forEach(img => {
                 img.src = rawPath;
@@ -460,6 +464,8 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
                 }
                 profilePreviewObjUrl = URL.createObjectURL(compressed);
                 if (previewImg) previewImg.src = profilePreviewObjUrl;
+                const viewBtn = document.getElementById('profileViewBtn');
+                if (viewBtn) viewBtn.href = profilePreviewObjUrl;
                 if (metaEl) metaEl.textContent = `${compressed.name} (${formatFileSize(compressed.size)})`;
                 if (notice) notice.textContent = `Ready to save (${formatFileSize(compressed.size)})`;
             });
