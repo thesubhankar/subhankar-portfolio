@@ -28,8 +28,31 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+function toAssetUrl(p) {
+    if (!p) return '';
+    const str = String(p).trim();
+    if (/^(https?:|data:|blob:)/i.test(str)) return str;
+    const clean = str.replace(/^\/+/, '');
+    if (typeof window !== 'undefined' && window.location && window.location.protocol === 'file:') {
+        return clean;
+    }
+    return '/' + clean;
+}
+
+function _getBootPortfolioData() {
+    if (typeof window !== 'undefined' && window.__INITIAL_PORTFOLIO_DATA__) {
+        return window.__INITIAL_PORTFOLIO_DATA__;
+    }
+    try {
+        const cachedRaw = localStorage.getItem('sg_portfolio_data');
+        if (cachedRaw) return JSON.parse(cachedRaw);
+    } catch (e) {}
+    return null;
+}
+
 function applyDynamicProfilePhoto(profileObj) {
-    const imgPath = (profileObj && profileObj.imagePath ? profileObj.imagePath : 'assets/images/profile.jpg').replace(/^\/+/, '');
+    const rawPath = (profileObj && profileObj.imagePath) ? profileObj.imagePath : 'assets/images/profile.jpg';
+    const imgPath = toAssetUrl(rawPath);
     if (!imgPath) return;
     document.querySelectorAll('img.gyro-avatar-img, img.avatar-profile-img, img.hero-avatar-img').forEach(img => {
         const currentSrc = img.getAttribute('src') || '';
@@ -37,24 +60,26 @@ function applyDynamicProfilePhoto(profileObj) {
             img.setAttribute('src', imgPath);
         }
         img.onerror = function () {
-            if (this.getAttribute('src') !== 'assets/images/profile.jpg') {
-                this.setAttribute('src', 'assets/images/profile.jpg');
+            const fallback = toAssetUrl('assets/images/profile.jpg');
+            if (this.getAttribute('src') !== fallback) {
+                this.setAttribute('src', fallback);
             }
         };
     });
 }
 
 function initApp() {
-    // Apply cached profile photo immediately for zero-flicker display
-    try {
-        const cachedRaw = localStorage.getItem('sg_portfolio_data');
-        if (cachedRaw) {
-            const cachedParsed = JSON.parse(cachedRaw);
-            if (cachedParsed && cachedParsed.profile) {
-                applyDynamicProfilePhoto(cachedParsed.profile);
-            }
-        }
-    } catch (e) {}
+    const bootData = _getBootPortfolioData();
+    if (typeof window !== 'undefined' && window.__INITIAL_PORTFOLIO_DATA__) {
+        try {
+            localStorage.setItem('sg_portfolio_data', JSON.stringify(window.__INITIAL_PORTFOLIO_DATA__));
+        } catch (e) {}
+    }
+
+    // Apply profile photo immediately for zero-flicker display
+    if (bootData && bootData.profile) {
+        applyDynamicProfilePhoto(bootData.profile);
+    }
 
     init3DPreloader();
 
@@ -74,7 +99,12 @@ function initApp() {
 
     initProjectFilters();
 
-    initProjectNav();
+    initProjectNav(bootData);
+
+    // Hydrate entire DOM synchronously before preloader dismisses
+    if (bootData && typeof applyPortfolioDataToDom === 'function') {
+        applyPortfolioDataToDom(bootData, false);
+    }
 
     initGitHubHeatmap();
 
@@ -90,7 +120,7 @@ function initApp() {
 
     initCopyrightModal();
 
-    initDynamicPortfolioSync();
+    initDynamicPortfolioSync(false, !window.__INITIAL_PORTFOLIO_DATA__);
 
 }
 
@@ -1245,9 +1275,9 @@ const SKILL_ALIASES = {
     'automation': 'automation'
 };
 
-function initProjectNav() {
+function initProjectNav(bootData) {
 
-    const STUDIO_PROJECTS = {
+    let STUDIO_PROJECTS = {
 
         'thiranex': {
 
@@ -1356,21 +1386,16 @@ function initProjectNav() {
     };
 
     
-    // Preload all project images into memory to eliminate loading delay and prevent black screens
-    try {
-        Object.values(STUDIO_PROJECTS).forEach(proj => {
-            if (proj.slides && Array.isArray(proj.slides)) {
-                proj.slides.forEach(s => {
-                    if (s.webp) {
-                        const pre = new Image();
-                        pre.src = s.webp;
-                    }
-                });
-            }
-        });
-    } catch (e) {}
-
     let currentProjectId = 'thiranex';
+    if (bootData && Array.isArray(bootData.projects) && bootData.projects.length > 0) {
+        const liveMap = {};
+        bootData.projects.forEach(p => {
+            if (p && p.id) liveMap[p.id] = p;
+        });
+        STUDIO_PROJECTS = liveMap;
+        window._STUDIO_PROJECTS = liveMap;
+        currentProjectId = bootData.projects[0].id;
+    }
 
     let currentSlideIndex = 0;
 
@@ -1574,30 +1599,56 @@ function initProjectNav() {
     let crossfadeTimer = null;
     const PRELOADED_PROJECT_IMAGES = new Set();
 
+    function _enqueuePreloadImage(rawSrc, highPriority = false) {
+        const src = toAssetUrl(rawSrc);
+        if (!src || PRELOADED_PROJECT_IMAGES.has(src)) return;
+        PRELOADED_PROJECT_IMAGES.add(src);
+        const img = new Image();
+        img.decoding = 'async';
+        if (highPriority) {
+            try { img.fetchPriority = 'high'; } catch (_) {}
+        }
+        img.src = src;
+        if (typeof img.decode === 'function') {
+            img.decode().catch(() => {});
+        }
+    }
+
     function preloadProjectSlides(targetId) {
         try {
             const projs = (window._STUDIO_PROJECTS && Object.keys(window._STUDIO_PROJECTS).length) ? window._STUDIO_PROJECTS : STUDIO_PROJECTS;
             if (!projs) return;
-            const targetProjects = targetId ? [projs[targetId]].filter(Boolean) : Object.values(projs);
-            targetProjects.forEach(p => {
-                if (!p || !p.slides || !Array.isArray(p.slides)) return;
-                p.slides.forEach(s => {
-                    const src = s && s.webp;
-                    if (src && !PRELOADED_PROJECT_IMAGES.has(src)) {
-                        PRELOADED_PROJECT_IMAGES.add(src);
-                        const img = new Image();
-                        img.decoding = 'async';
-                        img.src = src;
-                        if (typeof img.decode === 'function') {
-                            img.decode().catch(() => {});
-                        }
-                    }
+            const activeKey = targetId || currentProjectId;
+            const activeProj = projs[activeKey];
+            const allList = Object.values(projs);
+
+            // 1. High priority: all slides of currently visible/first project + cover slide of each project
+            if (activeProj && Array.isArray(activeProj.slides)) {
+                activeProj.slides.forEach((s, i) => {
+                    if (s && s.webp) _enqueuePreloadImage(s.webp, i === 0);
                 });
+            }
+            allList.forEach(p => {
+                if (p && Array.isArray(p.slides) && p.slides[0] && p.slides[0].webp) {
+                    _enqueuePreloadImage(p.slides[0].webp, p.id === activeKey);
+                }
             });
+
+            // 2. Defer secondary slides of inactive projects so active cover renders first on mobile
+            if (!targetId) {
+                setTimeout(() => {
+                    allList.forEach(p => {
+                        if (!p || p.id === activeKey || !Array.isArray(p.slides)) return;
+                        p.slides.slice(1).forEach(s => {
+                            if (s && s.webp) _enqueuePreloadImage(s.webp, false);
+                        });
+                    });
+                }, 400);
+            }
         } catch (e) {}
     }
 
-    preloadProjectSlides();
+    preloadProjectSlides(currentProjectId);
 
     function showSlide(index, withFade = true) {
         const proj = (window._STUDIO_PROJECTS && window._STUDIO_PROJECTS[currentProjectId]) || STUDIO_PROJECTS[currentProjectId];
@@ -1614,11 +1665,12 @@ function initProjectNav() {
             });
         }
 
-        const targetSrc = slide.webp;
+        const targetSrc = toAssetUrl(slide.webp);
         const targetAlt = slide.alt;
 
         // If identical image is already active, just sync alt
-        if (dynamicImg.getAttribute('src') === targetSrc || dynamicImg.src.endsWith(targetSrc)) {
+        const existingAttr = dynamicImg.getAttribute('src') || '';
+        if (existingAttr === targetSrc || toAssetUrl(existingAttr) === targetSrc) {
             dynamicImg.alt = targetAlt;
             return;
         }
@@ -4114,7 +4166,10 @@ function getExperienceIconSvg(iconKey, roleTitle) {
     </svg>`;
 }
 
-async function initDynamicPortfolioSync(isForced = false) {
+async function initDynamicPortfolioSync(isForced = false, forceFetch = true) {
+    if (!forceFetch && window.__INITIAL_PORTFOLIO_DATA__) {
+        return;
+    }
     // Prevent dual concurrent sync runs
     if (window._isPortfolioSyncing) return;
     window._isPortfolioSyncing = true;
@@ -4131,13 +4186,21 @@ async function initDynamicPortfolioSync(isForced = false) {
                 localStorage.setItem('sg_portfolio_data', JSON.stringify(data));
             } catch (e) {}
         } else {
-            const localSaved = localStorage.getItem('sg_portfolio_data');
-            if (localSaved) {
-                try { data = JSON.parse(localSaved); } catch (e) {}
-            }
+            data = _getBootPortfolioData();
         }
 
         if (!data) return;
+        await applyPortfolioDataToDom(data, isForced);
+    } catch (err) {
+        // Silent fallback
+    } finally {
+        window._isPortfolioSyncing = false;
+    }
+}
+
+async function applyPortfolioDataToDom(data, isForced = false) {
+    if (!data) return;
+    try {
 
         // 0. Sync Portfolio Profile Photo across Preloader, Sidebar, Mobile Header & Hero
         if (data.profile) {
@@ -4292,12 +4355,13 @@ async function initDynamicPortfolioSync(isForced = false) {
             }
 
             if (compactGrid) {
-                const projsSig = data.projects.map(p => `${p.id}:${(p.title || '').trim()}:${(p.categoryBadge || '').trim()}`).join(';');
+                const projsSig = data.projects.map(p => `${p.id}:${(p.title || '').trim()}:${(p.categoryBadge || '').trim()}:${toAssetUrl((p.slides && p.slides[0]?.webp) || '')}`).join(';');
                 const currentDomProjsSig = Array.from(compactGrid.querySelectorAll('.compact-project-card')).map(card => {
                     const id = card.getAttribute('data-project-id') || '';
                     const title = (card.querySelector('.compact-title')?.textContent || '').trim();
                     const badge = (card.querySelector('.compact-badge-cat')?.textContent || '').trim();
-                    return `${id}:${title}:${badge}`;
+                    const thumbAttr = toAssetUrl(card.querySelector('.compact-thumb-img')?.getAttribute('src') || '');
+                    return `${id}:${title}:${badge}:${thumbAttr}`;
                 }).join(';');
 
                 if (isForced || currentDomProjsSig !== projsSig) {
@@ -4308,7 +4372,9 @@ async function initDynamicPortfolioSync(isForced = false) {
                         emptyDiv.textContent = 'No projects published yet.';
                         frag.appendChild(emptyDiv);
                     } else {
-                        const currentActiveId = window._currentProjectId || (data.projects[0] && data.projects[0].id);
+                        const currentActiveId = (window._currentProjectId && newStudioProjects[window._currentProjectId])
+                            ? window._currentProjectId
+                            : (data.projects[0] && data.projects[0].id);
 
                         data.projects.forEach((p, idx) => {
                             const card = document.createElement('div');
@@ -4320,10 +4386,11 @@ async function initDynamicPortfolioSync(isForced = false) {
                             card.setAttribute('tabindex', '0');
                             card.setAttribute('title', 'Click to view ' + p.title + ' in Studio');
 
-                            const thumb = (p.slides && p.slides[0]?.webp) ? p.slides[0].webp : 'assets/uploads/projects/thrianex image/thumblain.webp';
+                            const rawThumb = (p.slides && p.slides[0]?.webp) ? p.slides[0].webp : 'assets/images/profile.jpg';
+                            const thumbUrl = toAssetUrl(rawThumb);
                             card.innerHTML = `
                                 <div class="compact-thumb-wrap">
-                                    <img src="/${escapeHtml(thumb)}" alt="${escapeHtml(p.title)}" class="compact-thumb-img" loading="lazy">
+                                    <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(p.title)}" class="compact-thumb-img" loading="${idx < 4 ? 'eager' : 'lazy'}" decoding="async"${idx === 0 ? ' fetchpriority="high"' : ''}>
                                     <span class="compact-badge-cat">${escapeHtml(p.categoryBadge || 'PROJECT')}</span>
                                     <span class="compact-active-indicator">● ACTIVE</span>
                                 </div>
@@ -4601,23 +4668,26 @@ async function initDynamicPortfolioSync(isForced = false) {
         }
     } catch (err) {
         // Silent fallback
-    } finally {
-        window._isPortfolioSyncing = false;
     }
 }
 
-// Cross-tab real-time sync listeners: auto-sync immediately when returning to tab or when admin deletes/saves
+// Cross-tab & bfcache real-time sync listeners: auto-sync immediately when returning to tab or when admin deletes/saves
 window.addEventListener('storage', (e) => {
     if (e.key === 'sg_portfolio_updated') {
-        initDynamicPortfolioSync();
+        initDynamicPortfolioSync(false, true);
     }
 });
 window.addEventListener('focus', () => {
-    initDynamicPortfolioSync();
+    initDynamicPortfolioSync(false, true);
+});
+window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+        initDynamicPortfolioSync(false, true);
+    }
 });
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-        initDynamicPortfolioSync();
+        initDynamicPortfolioSync(false, true);
     }
 });
 

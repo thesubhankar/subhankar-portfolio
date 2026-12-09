@@ -5,7 +5,9 @@ import time
 import re
 import base64
 import mimetypes
-from flask import Flask, request, jsonify, send_from_directory, session, redirect, send_file
+import html as html_lib
+import threading
+from flask import Flask, request, jsonify, send_from_directory, session, redirect, send_file, Response
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -757,9 +759,19 @@ def api_view_resume():
     if not os.path.exists(abs_path):
         blob = get_uploaded_blob(norm_path)
         if blob:
-            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-            with open(abs_path, "wb") as f_out:
-                f_out.write(blob["bytes"])
+            target_dir = os.path.dirname(abs_path)
+            os.makedirs(target_dir, exist_ok=True)
+            tmp_path = f"{abs_path}.tmp.{os.getpid()}.{threading.get_ident()}"
+            try:
+                with open(tmp_path, "wb") as f_out:
+                    f_out.write(blob["bytes"])
+                os.replace(tmp_path, abs_path)
+            except Exception:
+                try:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+                except Exception:
+                    pass
 
     # Fallback to any available PDF in assets/uploads/resume/ if target path is still missing
     if not os.path.exists(abs_path):
@@ -794,9 +806,19 @@ def api_download_resume():
     if not os.path.exists(abs_path):
         blob = get_uploaded_blob(norm_path)
         if blob:
-            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-            with open(abs_path, "wb") as f_out:
-                f_out.write(blob["bytes"])
+            target_dir = os.path.dirname(abs_path)
+            os.makedirs(target_dir, exist_ok=True)
+            tmp_path = f"{abs_path}.tmp.{os.getpid()}.{threading.get_ident()}"
+            try:
+                with open(tmp_path, "wb") as f_out:
+                    f_out.write(blob["bytes"])
+                os.replace(tmp_path, abs_path)
+            except Exception:
+                try:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+                except Exception:
+                    pass
 
     # Fallback to any available PDF in assets/uploads/resume/ so download never fails or redirects away
     if not os.path.exists(abs_path):
@@ -834,9 +856,19 @@ def serve_uploaded_asset(rel_path):
     if not os.path.exists(abs_path):
         blob = get_uploaded_blob(norm_path)
         if blob:
-            os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-            with open(abs_path, "wb") as f_out:
-                f_out.write(blob["bytes"])
+            target_dir = os.path.dirname(abs_path)
+            os.makedirs(target_dir, exist_ok=True)
+            tmp_path = f"{abs_path}.tmp.{os.getpid()}.{threading.get_ident()}"
+            try:
+                with open(tmp_path, "wb") as f_out:
+                    f_out.write(blob["bytes"])
+                os.replace(tmp_path, abs_path)
+            except Exception:
+                try:
+                    if os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+                except Exception:
+                    pass
 
     if os.path.exists(abs_path):
         mtype, _ = mimetypes.guess_type(abs_path)
@@ -908,37 +940,17 @@ def add_no_cache_headers(response):
         response.headers["Expires"] = "0"
     return response
 
-@app.route("/")
-@app.route("/index.html")
-def index():
-    return send_from_directory(BASE_DIR, "index.html")
-
-@app.route("/admin")
-@app.route("/admin.html")
-def admin_page():
-    return send_from_directory(BASE_DIR, "admin.html")
-
-@app.route("/assets/<path:filename>")
-def serve_assets(filename):
-    return send_from_directory(os.path.join(BASE_DIR, "assets"), filename)
-
-# =========================================================================
-# Public API Routes
-# =========================================================================
-@app.route("/api/portfolio-data", methods=["GET"])
-def get_portfolio_data():
-    data = load_data()
-    # Ensure profile photo metadata always has a clean fallback
+def _prepare_portfolio_payload(data):
+    """Ensures profile fallback and injects brand SVGs on skills and project badges."""
+    if not isinstance(data, dict):
+        return {}
     profile_obj = data.setdefault("profile", {})
     if not profile_obj.get("imagePath"):
         profile_obj["imagePath"] = "assets/images/profile.jpg"
         profile_obj.setdefault("isCustom", False)
-    # Inject official SVG logo into each skill pill dynamically
     for cat in data.get("skills", []):
         for s in cat.get("skills", []):
             s["svg"] = get_skill_svg(s.get("name", ""), s.get("key"))
-
-    # Also ensure each project's skills have their official brand SVGs
     for proj in data.get("projects", []):
         formatted_skills = []
         for s in proj.get("skills", []):
@@ -954,6 +966,96 @@ def get_portfolio_data():
                     "svg": get_skill_svg(s, key)
                 })
         proj["skills"] = formatted_skills
+    return data
+
+@app.route("/")
+@app.route("/index.html")
+def index():
+    index_path = os.path.join(BASE_DIR, "index.html")
+    try:
+        with open(index_path, "r", encoding="utf-8") as f:
+            page_html = f.read()
+
+        data = _prepare_portfolio_payload(load_data())
+        bootstrap_json = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+        profile_img = ((data.get("profile") or {}).get("imagePath") or "assets/images/profile.jpg").lstrip("/")
+        first_proj = (data.get("projects") or [None])[0]
+        first_slide_src = ""
+        first_slide_alt = "Project Showcase"
+        if first_proj and first_proj.get("slides"):
+            first_slide_src = (first_proj["slides"][0].get("webp") or "").lstrip("/")
+            first_slide_alt = first_proj["slides"][0].get("alt") or first_proj.get("title") or "Project Showcase"
+
+        preload_tags = [f'<link rel="preload" as="image" href="/{html_lib.escape(profile_img, quote=True)}" fetchpriority="high">']
+        if first_slide_src:
+            preload_tags.append(f'<link rel="preload" as="image" href="/{html_lib.escape(first_slide_src, quote=True)}" fetchpriority="high">')
+        head_inject = "\n    ".join(preload_tags) + f"\n    <script>window.__INITIAL_PORTFOLIO_DATA__ = {bootstrap_json};</script>\n</head>"
+        page_html = page_html.replace("</head>", head_inject, 1)
+
+        if profile_img and profile_img != "assets/images/profile.jpg":
+            page_html = page_html.replace('src="assets/images/profile.jpg"', f'src="{html_lib.escape(profile_img, quote=True)}"')
+
+        if first_slide_src:
+            page_html = page_html.replace(
+                'src="assets/uploads/projects/thrianex image/thumblain.webp" id="projectDynamicImg" alt="Thiranex Data Science Unified Portal"',
+                f'src="/{html_lib.escape(first_slide_src, quote=True)}" id="projectDynamicImg" alt="{html_lib.escape(first_slide_alt, quote=True)}"'
+            )
+
+        if "<!-- COMPACT_CARDS_SSR_START -->" in page_html and "<!-- COMPACT_CARDS_SSR_END -->" in page_html:
+            ssr_cards = []
+            for p_idx, p in enumerate(data.get("projects") or []):
+                pid = html_lib.escape(str(p.get("id") or ""), quote=True)
+                ptitle = html_lib.escape(str(p.get("title") or "Project"), quote=True)
+                pcat = html_lib.escape(str(p.get("categoryBadge") or "PROJECT"), quote=True)
+                ptag = html_lib.escape(str(p.get("categoryTag") or "all data-science"), quote=True)
+                pthumb = ""
+                if p.get("slides") and isinstance(p["slides"], list) and p["slides"][0].get("webp"):
+                    pthumb = "/" + str(p["slides"][0]["webp"]).lstrip("/")
+                else:
+                    pthumb = "/" + profile_img
+                pthumb_esc = html_lib.escape(pthumb, quote=True)
+                active_cls = " active-preview" if p_idx == 0 else ""
+                eager_attr = 'loading="eager" fetchpriority="high"' if p_idx < 4 else 'loading="lazy"'
+                ssr_cards.append(
+                    f'<div class="compact-project-card{active_cls}" data-project-id="{pid}" data-category="{ptag}" role="button" tabindex="0" title="Click to view {ptitle} in Studio">'
+                    f'<div class="compact-thumb-wrap">'
+                    f'<img src="{pthumb_esc}" alt="{ptitle}" class="compact-thumb-img" {eager_attr} decoding="async">'
+                    f'<span class="compact-badge-cat">{pcat}</span>'
+                    f'<span class="compact-active-indicator">● ACTIVE</span>'
+                    f'</div>'
+                    f'<div class="compact-content">'
+                    f'<h5 class="compact-title">{ptitle}</h5>'
+                    f'<div class="compact-action-row"><span class="compact-open-text">Open in Studio</span><span class="compact-arrow-icon">↗</span></div>'
+                    f'</div></div>'
+                )
+            ssr_block = "\n".join(ssr_cards) if ssr_cards else '<div style="color:var(--text-muted); padding:1.5rem; font-family:var(--font-mono); font-size:0.85rem; text-align:center;">No projects published yet.</div>'
+            page_html = re.sub(
+                r"<!-- COMPACT_CARDS_SSR_START -->[\s\S]*?<!-- COMPACT_CARDS_SSR_END -->",
+                lambda _m: ssr_block,
+                page_html,
+                count=1
+            )
+
+        return Response(page_html, mimetype="text/html; charset=utf-8")
+    except Exception:
+        return send_from_directory(BASE_DIR, "index.html")
+
+@app.route("/admin")
+@app.route("/admin.html")
+def admin_page():
+    return send_from_directory(BASE_DIR, "admin.html")
+
+@app.route("/assets/<path:filename>")
+def serve_assets(filename):
+    return send_from_directory(os.path.join(BASE_DIR, "assets"), filename)
+
+# =========================================================================
+# Public API Routes
+# =========================================================================
+@app.route("/api/portfolio-data", methods=["GET"])
+def get_portfolio_data():
+    data = _prepare_portfolio_payload(load_data())
 
     resp = jsonify(data)
     resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
