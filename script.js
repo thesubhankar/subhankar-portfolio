@@ -28,7 +28,33 @@ function escapeHtml(str) {
         .replace(/'/g, '&#039;');
 }
 
+function applyDynamicProfilePhoto(profileObj) {
+    const imgPath = (profileObj && profileObj.imagePath ? profileObj.imagePath : 'assets/images/profile.jpg').replace(/^\/+/, '');
+    if (!imgPath) return;
+    document.querySelectorAll('img.gyro-avatar-img, img.avatar-profile-img, img.hero-avatar-img').forEach(img => {
+        const currentSrc = img.getAttribute('src') || '';
+        if (currentSrc !== imgPath) {
+            img.setAttribute('src', imgPath);
+        }
+        img.onerror = function () {
+            if (this.getAttribute('src') !== 'assets/images/profile.jpg') {
+                this.setAttribute('src', 'assets/images/profile.jpg');
+            }
+        };
+    });
+}
+
 function initApp() {
+    // Apply cached profile photo immediately for zero-flicker display
+    try {
+        const cachedRaw = localStorage.getItem('sg_portfolio_data');
+        if (cachedRaw) {
+            const cachedParsed = JSON.parse(cachedRaw);
+            if (cachedParsed && cachedParsed.profile) {
+                applyDynamicProfilePhoto(cachedParsed.profile);
+            }
+        }
+    } catch (e) {}
 
     init3DPreloader();
 
@@ -4112,6 +4138,11 @@ async function initDynamicPortfolioSync(isForced = false) {
         }
 
         if (!data) return;
+
+        // 0. Sync Portfolio Profile Photo across Preloader, Sidebar, Mobile Header & Hero
+        if (data.profile) {
+            applyDynamicProfilePhoto(data.profile);
+        }
 
         // 1. Sync Resume Links (Dynamic Cache Busting & Direct Download)
         if (data.resume) {

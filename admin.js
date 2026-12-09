@@ -2,7 +2,7 @@
    SUBHANKAR GIRI PORTFOLIO - ADMIN STUDIO ENGINE (admin.js)
    ========================================================================== */
 
-let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], education: [], experience: [] };
+let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, skills: [], education: [], experience: [] };
         let AVAILABLE_LOGOS = {};
 
         // --- Theme Engine Initialization (Matches script.js) ---
@@ -261,9 +261,10 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                 const saved = localStorage.getItem('sg_portfolio_data');
                 if (saved) {
                     const data = JSON.parse(saved);
-                    if (data && (data.projects || data.certificates || data.skills || data.education || data.experience)) {
+                    if (data && (data.profile || data.projects || data.certificates || data.skills || data.education || data.experience)) {
                         PORTFOLIO_DATA = data;
                         window.PORTFOLIO_DATA = PORTFOLIO_DATA;
+                        renderProfilePhoto();
                         renderProjects();
                         renderCertificates();
                         renderSkills();
@@ -321,6 +322,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                     renderFromLocalCache();
                 }
 
+                renderProfilePhoto();
                 renderProjects();
                 renderCertificates();
                 renderSkills();
@@ -399,6 +401,133 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             const matchedKey = keyMap[clean] || clean;
             return AVAILABLE_LOGOS[matchedKey] || '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#00F2FE" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>';
         }
+
+        // =========================================================================
+        // [1] Profile Photo Manager
+        // =========================================================================
+        let profileSelectedFile = null;
+        let profilePreviewObjUrl = null;
+
+        function renderProfilePhoto() {
+            const prof = (PORTFOLIO_DATA && PORTFOLIO_DATA.profile) || {};
+            const rawPath = (prof.imagePath || 'assets/images/profile.jpg').replace(/^\/+/, '');
+            const previewImg = document.getElementById('adminProfilePreviewImg');
+            const badgeEl = document.getElementById('profilePhotoStatusBadge');
+            const metaEl = document.getElementById('adminProfileMetaText');
+            const resetBtn = document.getElementById('profileResetBtn');
+
+            if (previewImg && !profileSelectedFile) {
+                previewImg.src = rawPath;
+            }
+            document.querySelectorAll('.avatar-profile-img').forEach(img => {
+                img.src = rawPath;
+            });
+
+            if (badgeEl) {
+                if (prof.isCustom) {
+                    badgeEl.textContent = prof.fileSize ? `Custom Photo (${prof.fileSize})` : 'Custom Photo';
+                    badgeEl.style.color = '#10B981';
+                    badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+                } else {
+                    badgeEl.textContent = 'Default Photo';
+                    badgeEl.style.color = '';
+                    badgeEl.style.borderColor = '';
+                }
+            }
+            if (metaEl && !profileSelectedFile) {
+                metaEl.textContent = prof.fileName || rawPath.split('/').pop() || 'profile.jpg';
+            }
+            if (resetBtn) {
+                resetBtn.style.display = prof.isCustom ? 'inline-flex' : 'none';
+            }
+        }
+
+        const profilePhotoInput = document.getElementById('profilePhotoInput');
+        if (profilePhotoInput) {
+            profilePhotoInput.addEventListener('change', async (e) => {
+                const rawFile = e.target.files && e.target.files[0];
+                const notice = document.getElementById('profilePhotoNotice');
+                const previewImg = document.getElementById('adminProfilePreviewImg');
+                const metaEl = document.getElementById('adminProfileMetaText');
+                if (!rawFile) return;
+
+                if (notice) notice.textContent = 'Optimizing photo...';
+                const compressed = await compressImageFileToWebP(rawFile, 900, 900, 0.88);
+                profileSelectedFile = compressed;
+
+                if (profilePreviewObjUrl) {
+                    try { URL.revokeObjectURL(profilePreviewObjUrl); } catch (_) {}
+                }
+                profilePreviewObjUrl = URL.createObjectURL(compressed);
+                if (previewImg) previewImg.src = profilePreviewObjUrl;
+                if (metaEl) metaEl.textContent = `${compressed.name} (${formatFileSize(compressed.size)})`;
+                if (notice) notice.textContent = `Ready to save (${formatFileSize(compressed.size)})`;
+            });
+        }
+
+        const profilePhotoForm = document.getElementById('profilePhotoForm');
+        if (profilePhotoForm) {
+            profilePhotoForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!profileSelectedFile) {
+                    showNotify('Please select an image file first!', false);
+                    return;
+                }
+                const form = new FormData();
+                form.append('photo', profileSelectedFile);
+                const submitBtn = document.getElementById('profileSubmitBtn');
+
+                const d = await uploadWithLiquidProgress('/api/admin/profile-photo', form, submitBtn, {
+                    startTitle: 'Uploading Profile Photo...',
+                    doneTitle: 'Profile Photo Updated!'
+                });
+
+                if (d && d.success) {
+                    profileSelectedFile = null;
+                    if (profilePreviewObjUrl) {
+                        try { URL.revokeObjectURL(profilePreviewObjUrl); } catch (_) {}
+                        profilePreviewObjUrl = null;
+                    }
+                    if (profilePhotoInput) profilePhotoInput.value = '';
+                    const notice = document.getElementById('profilePhotoNotice');
+                    if (notice) notice.textContent = '';
+
+                    if (d.profile) {
+                        PORTFOLIO_DATA.profile = d.profile;
+                        window.PORTFOLIO_DATA = PORTFOLIO_DATA;
+                    }
+                    renderProfilePhoto();
+                    showNotify('Profile photo updated across portfolio!');
+                    loadData();
+                } else {
+                    showNotify((d && (d.message || d.error)) || 'Failed to upload profile photo', false);
+                }
+            });
+        }
+
+        async function resetProfilePhoto() {
+            if (!confirm('Restore original default profile photo?')) return;
+            try {
+                const res = await fetch('/api/admin/profile-photo', { method: 'DELETE' });
+                const d = await res.json();
+                if (d.success) {
+                    profileSelectedFile = null;
+                    if (profilePhotoInput) profilePhotoInput.value = '';
+                    const notice = document.getElementById('profilePhotoNotice');
+                    if (notice) notice.textContent = '';
+                    PORTFOLIO_DATA.profile = d.profile || { imagePath: 'assets/images/profile.jpg', isCustom: false };
+                    window.PORTFOLIO_DATA = PORTFOLIO_DATA;
+                    renderProfilePhoto();
+                    showNotify('Default profile photo restored!');
+                    loadData();
+                } else {
+                    showNotify(d.message || d.error || 'Failed to restore photo', false);
+                }
+            } catch (err) {
+                showNotify('Failed to restore default photo', false);
+            }
+        }
+        window.resetProfilePhoto = resetProfilePhoto;
 
         // =========================================================================
         // Unified Brand Logos Library & 3D Smooth Theme Engine
@@ -3112,7 +3241,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             initAdminMobileDrawer();
             renderFromLocalCache(); // Instantaneous 0ms render from cache!
             const hash = window.location.hash.replace('#', '');
-            if (hash && ['projects', 'certificates', 'skills', 'education', 'experience', 'resume'].includes(hash)) {
+            if (hash && ['profile', 'projects', 'certificates', 'skills', 'education', 'experience', 'resume'].includes(hash)) {
                 switchPage(hash);
             }
             checkAuth();

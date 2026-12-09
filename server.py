@@ -17,10 +17,12 @@ UPLOAD_PROJECTS = os.path.join(BASE_DIR, "assets", "uploads", "projects")
 UPLOAD_CERTS = os.path.join(BASE_DIR, "assets", "uploads", "certificates")
 UPLOAD_RESUME = os.path.join(BASE_DIR, "assets", "uploads", "resume")
 UPLOAD_EDUCATION = os.path.join(BASE_DIR, "assets", "uploads", "education")
+UPLOAD_PROFILE = os.path.join(BASE_DIR, "assets", "uploads", "profile")
 os.makedirs(UPLOAD_PROJECTS, exist_ok=True)
 os.makedirs(UPLOAD_CERTS, exist_ok=True)
 os.makedirs(UPLOAD_RESUME, exist_ok=True)
 os.makedirs(UPLOAD_EDUCATION, exist_ok=True)
+os.makedirs(UPLOAD_PROFILE, exist_ok=True)
 
 app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
 app.secret_key = os.environ.get("FLASK_SECRET", "subhankar_portfolio_secret_key_2026")
@@ -926,6 +928,11 @@ def serve_assets(filename):
 @app.route("/api/portfolio-data", methods=["GET"])
 def get_portfolio_data():
     data = load_data()
+    # Ensure profile photo metadata always has a clean fallback
+    profile_obj = data.setdefault("profile", {})
+    if not profile_obj.get("imagePath"):
+        profile_obj["imagePath"] = "assets/images/profile.jpg"
+        profile_obj.setdefault("isCustom", False)
     # Inject official SVG logo into each skill pill dynamically
     for cat in data.get("skills", []):
         for s in cat.get("skills", []):
@@ -1404,6 +1411,78 @@ def manage_resumes():
         resumes.insert(0, new_resume)
         save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
         return jsonify({"success": True, "message": "Resume uploaded successfully", "resume": new_resume})
+    finally:
+        if db_conn:
+            db_conn.close()
+
+
+# =========================================================================
+# Profile Photo Upload & Reset Management
+# =========================================================================
+@app.route("/api/admin/profile-photo", methods=["POST", "DELETE"])
+def manage_profile_photo():
+    data = load_data()
+    profile_obj = data.setdefault("profile", {})
+
+    if request.method == "DELETE":
+        db_conn = get_db_connection()
+        try:
+            old_path = (profile_obj.get("imagePath") or "").strip()
+            if old_path and "assets/uploads/profile/" in old_path:
+                delete_upload_file(old_path, conn=db_conn, commit=False)
+            data["profile"] = {
+                "imagePath": "assets/images/profile.jpg",
+                "fileName": "profile.jpg",
+                "fileSize": "",
+                "updatedAt": int(time.time()),
+                "isCustom": False
+            }
+            save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+            return jsonify({"success": True, "message": "Restored default profile photo", "profile": data["profile"]})
+        finally:
+            if db_conn:
+                db_conn.close()
+
+    uploaded_file = request.files.get("photo") or request.files.get("image") or request.files.get("file")
+    if not uploaded_file or not uploaded_file.filename:
+        return jsonify({"error": "Please select an image file to upload"}), 400
+
+    safe_fname = secure_filename(uploaded_file.filename) or "profile.webp"
+    ext = safe_fname.rsplit(".", 1)[-1].lower() if "." in safe_fname else "webp"
+    if ext not in ("webp", "png", "jpg", "jpeg", "gif"):
+        return jsonify({"error": "Unsupported image format. Please use PNG, JPG, or WEBP."}), 400
+
+    db_conn = get_db_connection()
+    try:
+        old_path = (profile_obj.get("imagePath") or "").strip()
+        ts = int(time.time())
+        unique_name = f"profile_{ts}_{safe_fname}"
+        abs_dest = os.path.join(UPLOAD_PROFILE, unique_name)
+        uploaded_file.save(abs_dest)
+        sz_bytes = os.path.getsize(abs_dest)
+        sz_str = f"{sz_bytes / 1024:.1f} KB" if sz_bytes < 1048576 else f"{sz_bytes / (1024*1024):.2f} MB"
+        rel_path = f"assets/uploads/profile/{unique_name}"
+
+        try:
+            with open(abs_dest, "rb") as pf:
+                p_bytes = pf.read()
+            mtype = mimetypes.guess_type(safe_fname)[0] or f"image/{'jpeg' if ext == 'jpg' else ext}"
+            save_uploaded_blob(rel_path, p_bytes, safe_fname, mtype, conn=db_conn, commit=False)
+        except Exception:
+            pass
+
+        if old_path and old_path != rel_path and "assets/uploads/profile/" in old_path:
+            delete_upload_file(old_path, conn=db_conn, commit=False)
+
+        data["profile"] = {
+            "imagePath": rel_path,
+            "fileName": safe_fname,
+            "fileSize": sz_str,
+            "updatedAt": ts,
+            "isCustom": True
+        }
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({"success": True, "message": "Profile photo updated successfully!", "profile": data["profile"]})
     finally:
         if db_conn:
             db_conn.close()

@@ -16,8 +16,8 @@
 
                 // 2. Instant Deep-Link Hash Activator (Prevents jump on direct section links)
                 var hash = window.location.hash.replace('#', '');
-                var validAdminPages = ['projects', 'certificates', 'skills', 'education', 'experience', 'resume'];
-                if (hash && validAdminPages.indexOf(hash) !== -1 && hash !== 'projects') {
+                var validAdminPages = ['profile', 'projects', 'certificates', 'skills', 'education', 'experience', 'resume'];
+                if (hash && validAdminPages.indexOf(hash) !== -1 && hash !== 'profile') {
                     document.addEventListener('DOMContentLoaded', function () {
                         var defaultPage = document.querySelector('.notebook-page.active');
                         var targetPage = document.getElementById('page-' + hash);
@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=43">
-    <link rel="stylesheet" href="admin.css?v=47">
+    <link rel="stylesheet" href="admin.css?v=48">
 </head>
 
 <body data-theme="dark">
@@ -127,35 +127,40 @@
                     <span class="live-dot" title="Admin Active"></span>
                 </div>
 
-                <!-- 5 Clean Sidebar Navigation Items (Liquid Button Styling) -->
+                <!-- Clean Sidebar Navigation Items (Liquid Button Styling) -->
                 <nav class="sidebar-nav-list" id="sidebarNav" aria-label="Admin Sections">
-                    <a href="#projects" class="sidebar-nav-item active" data-page="projects" onclick="switchPage('projects', event)">
+                    <a href="#profile" class="sidebar-nav-item active" data-page="profile" onclick="switchPage('profile', event)">
                         <span class="nav-num">[1]</span>
+                        <span class="nav-text">Profile Photo</span>
+                        <span class="nav-dot"></span>
+                    </a>
+                    <a href="#projects" class="sidebar-nav-item" data-page="projects" onclick="switchPage('projects', event)">
+                        <span class="nav-num">[2]</span>
                         <span class="nav-text">Projects</span>
                         <span class="nav-dot"></span>
                     </a>
                     <a href="#certificates" class="sidebar-nav-item" data-page="certificates" onclick="switchPage('certificates', event)">
-                        <span class="nav-num">[2]</span>
+                        <span class="nav-num">[3]</span>
                         <span class="nav-text">Certificates</span>
                         <span class="nav-dot"></span>
                     </a>
                     <a href="#skills" class="sidebar-nav-item" data-page="skills" onclick="switchPage('skills', event)">
-                        <span class="nav-num">[3]</span>
+                        <span class="nav-num">[4]</span>
                         <span class="nav-text">Skills &amp; Logos</span>
                         <span class="nav-dot"></span>
                     </a>
                     <a href="#education" class="sidebar-nav-item" data-page="education" onclick="switchPage('education', event)">
-                        <span class="nav-num">[4]</span>
+                        <span class="nav-num">[5]</span>
                         <span class="nav-text">Education</span>
                         <span class="nav-dot"></span>
                     </a>
                     <a href="#experience" class="sidebar-nav-item" data-page="experience" onclick="switchPage('experience', event)">
-                        <span class="nav-num">[5]</span>
+                        <span class="nav-num">[6]</span>
                         <span class="nav-text">Experience</span>
                         <span class="nav-dot"></span>
                     </a>
                     <a href="#resume" class="sidebar-nav-item" data-page="resume" onclick="switchPage('resume', event)">
-                        <span class="nav-num">[6]</span>
+                        <span class="nav-num">[7]</span>
                         <span class="nav-text">Resume</span>
                         <span class="nav-dot"></span>
                     </a>
@@ -223,9 +228,54 @@
             </div>
 
             <!-- ============================================================
-                 [1] PROJECTS MANAGER (#page-projects)
+                 [1] PROFILE PHOTO MANAGER (#page-profile)
                  ============================================================ -->
-            <section class="notebook-page active" id="page-projects" data-page="projects">
+            <section class="notebook-page active" id="page-profile" data-page="profile">
+                <div class="cell-md-header">
+                    <span class="md-tag">🖼️ Profile Photo</span>
+                </div>
+
+                <div class="admin-panel-card">
+                    <div class="admin-card-header">
+                        <h3 class="admin-card-title">👤 Portfolio Profile Photo</h3>
+                        <span id="profilePhotoStatusBadge" class="tech-chip">Default Photo</span>
+                    </div>
+                    <div class="cell-output-card">
+                        <form id="profilePhotoForm" class="admin-form-panel" autocomplete="off">
+                            <div class="admin-profile-editor-grid">
+                                <div class="admin-profile-preview-box">
+                                    <div class="admin-profile-avatar-ring">
+                                        <img id="adminProfilePreviewImg" src="assets/images/profile.jpg" alt="Profile Preview" class="admin-profile-preview-img" />
+                                    </div>
+                                    <div id="adminProfileMetaText" class="admin-profile-meta-text">assets/images/profile.jpg</div>
+                                </div>
+
+                                <div class="admin-profile-controls">
+                                    <div class="form-group">
+                                        <label class="form-label" for="profilePhotoInput">Select New Photo (PNG, JPG, WEBP) *</label>
+                                        <input type="file" id="profilePhotoInput" class="form-input form-file-input" accept="image/png,image/jpeg,image/webp,image/jpg" />
+                                        <div id="profilePhotoNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;"></div>
+                                    </div>
+
+                                    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem;">
+                                        <button type="submit" id="profileSubmitBtn" class="btn btn-primary">
+                                            <span>💾 Upload &amp; Save Photo</span>
+                                        </button>
+                                        <button type="button" id="profileResetBtn" class="btn btn-outline" onclick="resetProfilePhoto()" style="display: none;">
+                                            <span>↺ Restore Default</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================
+                 [2] PROJECTS MANAGER (#page-projects)
+                 ============================================================ -->
+            <section class="notebook-page" id="page-projects" data-page="projects">
                 <div class="cell-md-header">
                     <span class="md-tag">📁 Projects Manager</span>
                 </div>
@@ -941,6 +991,6 @@
     <!-- ============================================================
          ADMIN SCRIPTS & LOGIC
          ============================================================ -->
-    <script src="admin.js?v=47"></script>
+    <script src="admin.js?v=48"></script>
 </body>
 </html>
