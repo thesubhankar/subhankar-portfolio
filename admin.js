@@ -635,6 +635,135 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             projSkillsInput.addEventListener('input', updateProjSkillsPreview);
         }
 
+        function _formatUploadBytes(bytes) {
+            if (!bytes || bytes <= 0) return '0 KB';
+            if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function uploadWithLiquidProgress(url, formData, submitBtn, opts = {}) {
+            const overlay = document.getElementById('uploadProgressOverlay');
+            const titleEl = document.getElementById('uploadHudTitle');
+            const subEl = document.getElementById('uploadHudSub');
+            const fillEl = document.getElementById('uploadHudFill');
+            const pctEl = document.getElementById('uploadHudPct');
+            const bytesEl = document.getElementById('uploadHudBytes');
+
+            const startTitle = opts.startTitle || 'Publishing to Cloud...';
+            const syncTitle = opts.syncTitle || 'Syncing to Database...';
+            const doneTitle = opts.doneTitle || 'Upload Complete!';
+
+            const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.classList.add('btn-publish-busy');
+                submitBtn.innerHTML = '<span class="btn-inline-spinner"></span><span>Uploading...</span>';
+            }
+
+            if (overlay) {
+                overlay.classList.remove('is-done', 'is-error');
+                overlay.setAttribute('aria-hidden', 'false');
+                if (titleEl) titleEl.textContent = startTitle;
+                if (subEl) subEl.textContent = 'Compressing & transferring files';
+                if (fillEl) fillEl.style.width = '10%';
+                if (pctEl) pctEl.textContent = '10%';
+                if (bytesEl) bytesEl.textContent = 'Starting...';
+                requestAnimationFrame(() => overlay.classList.add('active'));
+            }
+
+            return new Promise((resolve) => {
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', url, true);
+                let syncTimer = null;
+
+                const finishError = (msg) => {
+                    if (syncTimer) clearTimeout(syncTimer);
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.classList.remove('btn-publish-busy');
+                        submitBtn.innerHTML = origBtnHtml;
+                    }
+                    if (overlay) {
+                        overlay.classList.add('is-error');
+                        if (titleEl) titleEl.textContent = 'Upload Interrupted';
+                        if (subEl) subEl.textContent = msg || 'Please try again';
+                        if (bytesEl) bytesEl.textContent = 'Failed';
+                        setTimeout(() => {
+                            overlay.classList.remove('active', 'is-error');
+                            overlay.setAttribute('aria-hidden', 'true');
+                            resolve({ success: false, message: msg });
+                        }, 650);
+                    } else {
+                        resolve({ success: false, message: msg });
+                    }
+                };
+
+                xhr.upload.onprogress = (ev) => {
+                    if (!ev.lengthComputable || !overlay) return;
+                    const ratio = ev.total > 0 ? Math.min(1, ev.loaded / ev.total) : 1;
+                    const pct = Math.min(92, Math.max(10, Math.round(ratio * 88) + 4));
+                    if (fillEl) fillEl.style.width = pct + '%';
+                    if (pctEl) pctEl.textContent = pct + '%';
+                    if (bytesEl) bytesEl.textContent = `${_formatUploadBytes(ev.loaded)} / ${_formatUploadBytes(ev.total)}`;
+                    if (ratio >= 0.99) {
+                        if (titleEl) titleEl.textContent = syncTitle;
+                        if (subEl) subEl.textContent = 'Saving state to Neon Cloud';
+                        if (fillEl) fillEl.style.width = '95%';
+                        if (pctEl) pctEl.textContent = '95%';
+                    }
+                };
+
+                xhr.upload.onloadend = () => {
+                    syncTimer = setTimeout(() => {
+                        if (overlay && !overlay.classList.contains('is-done') && !overlay.classList.contains('is-error')) {
+                            if (titleEl) titleEl.textContent = syncTitle;
+                            if (subEl) subEl.textContent = 'Finalizing portfolio update';
+                            if (fillEl) fillEl.style.width = '95%';
+                            if (pctEl) pctEl.textContent = '95%';
+                        }
+                    }, 180);
+                };
+
+                xhr.onload = () => {
+                    if (syncTimer) clearTimeout(syncTimer);
+                    let d = {};
+                    try {
+                        d = JSON.parse(xhr.responseText || '{}');
+                    } catch (_) {
+                        d = {};
+                    }
+                    if (xhr.status >= 200 && xhr.status < 300 && d.success) {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.classList.remove('btn-publish-busy');
+                            submitBtn.innerHTML = origBtnHtml;
+                        }
+                        if (overlay) {
+                            overlay.classList.add('is-done');
+                            if (titleEl) titleEl.textContent = doneTitle;
+                            if (subEl) subEl.textContent = 'Live portfolio updated';
+                            if (fillEl) fillEl.style.width = '100%';
+                            if (pctEl) pctEl.textContent = '100%';
+                            if (bytesEl) bytesEl.textContent = 'Done';
+                            setTimeout(() => {
+                                overlay.classList.remove('active', 'is-done');
+                                overlay.setAttribute('aria-hidden', 'true');
+                                resolve(d);
+                            }, 760);
+                        } else {
+                            resolve(d);
+                        }
+                    } else {
+                        finishError(d.message || d.error || 'Server rejected upload');
+                    }
+                };
+
+                xhr.onerror = () => finishError('Network connection lost');
+                xhr.ontimeout = () => finishError('Upload timed out');
+                xhr.send(formData);
+            });
+        }
+
         async function compressImageFileToWebP(file, maxWidth = 1400, maxHeight = 1000, quality = 0.84) {
             if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
                 return file;
@@ -918,18 +1047,17 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             form.append('existingSlidesJson', JSON.stringify(existingSlides));
             form.append('slideOrderPlanJson', JSON.stringify(slideOrderPlan));
 
-            try {
-                const res = await fetch('/api/admin/projects', { method: 'POST', body: form });
-                const d = await res.json();
-                if (d.success) {
-                    showNotify(projId ? 'Project updated successfully! Newly uploaded item set as primary.' : 'Project published successfully to portfolio!');
-                    cancelProjectEdit();
-                    loadData();
-                } else {
-                    showNotify(d.message || 'Error saving project', false);
-                }
-            } catch (err) {
-                showNotify('Failed to publish project', false);
+            const submitBtn = document.getElementById('projectSubmitBtn');
+            const d = await uploadWithLiquidProgress('/api/admin/projects', form, submitBtn, {
+                startTitle: projId ? 'Updating Project...' : 'Publishing Project...',
+                doneTitle: projId ? 'Project Updated!' : 'Project Published!'
+            });
+            if (d && d.success) {
+                showNotify(projId ? 'Project updated successfully! Newly uploaded item set as primary.' : 'Project published successfully to portfolio!');
+                cancelProjectEdit();
+                loadData();
+            } else {
+                showNotify((d && d.message) || 'Error saving project', false);
             }
         });
 
@@ -1250,18 +1378,17 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                 form.append('existingImage', certExistingFile);
             }
 
-            try {
-                const res = await fetch('/api/admin/certificates', { method: 'POST', body: form });
-                const d = await res.json();
-                if (d.success) {
-                    showNotify(certId ? 'Certificate updated successfully!' : 'Certificate published successfully!');
-                    cancelCertEdit();
-                    loadData();
-                } else {
-                    showNotify(d.message || 'Error saving certificate', false);
-                }
-            } catch (err) {
-                showNotify('Failed to publish certificate', false);
+            const submitBtn = document.getElementById('certSubmitBtn');
+            const d = await uploadWithLiquidProgress('/api/admin/certificates', form, submitBtn, {
+                startTitle: certId ? 'Updating Certificate...' : 'Publishing Certificate...',
+                doneTitle: certId ? 'Certificate Updated!' : 'Certificate Published!'
+            });
+            if (d && d.success) {
+                showNotify(certId ? 'Certificate updated successfully!' : 'Certificate published successfully!');
+                cancelCertEdit();
+                loadData();
+            } else {
+                showNotify((d && d.message) || 'Error saving certificate', false);
             }
         });
 
@@ -2337,34 +2464,30 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                     formData.append('documents', i.file);
                 });
 
-                try {
-                    const res = await fetch('/api/admin/education', {
-                        method: 'POST',
-                        body: formData
-                    });
-                    const d = await res.json();
-                    if (d.success) {
-                        cancelEduEdit();
-                        if (d.education) {
-                            const edus = PORTFOLIO_DATA.education || [];
-                            const eIdx = edus.findIndex(e => e.id === d.education.id);
-                            if (eIdx >= 0) {
-                                edus[eIdx] = d.education;
-                            } else {
-                                edus.push(d.education);
-                            }
-                            PORTFOLIO_DATA.education = edus;
-                            window.PORTFOLIO_DATA = PORTFOLIO_DATA;
-                            renderEducation();
-                            try { localStorage.setItem('sg_portfolio_data', JSON.stringify(PORTFOLIO_DATA)); } catch (e) {}
+                const submitBtn = document.getElementById('eduSubmitBtn');
+                const d = await uploadWithLiquidProgress('/api/admin/education', formData, submitBtn, {
+                    startTitle: eduId ? 'Updating Education...' : 'Publishing Education...',
+                    doneTitle: eduId ? 'Education Updated!' : 'Education Published!'
+                });
+                if (d && d.success) {
+                    cancelEduEdit();
+                    if (d.education) {
+                        const edus = PORTFOLIO_DATA.education || [];
+                        const eIdx = edus.findIndex(e => e.id === d.education.id);
+                        if (eIdx >= 0) {
+                            edus[eIdx] = d.education;
+                        } else {
+                            edus.push(d.education);
                         }
-                        showNotify(eduId ? 'Education milestone updated successfully!' : 'Education milestone published successfully!');
-                        loadData();
-                    } else {
-                        showNotify(d.message || d.error || 'Error saving education milestone', false);
+                        PORTFOLIO_DATA.education = edus;
+                        window.PORTFOLIO_DATA = PORTFOLIO_DATA;
+                        renderEducation();
+                        try { localStorage.setItem('sg_portfolio_data', JSON.stringify(PORTFOLIO_DATA)); } catch (e) {}
                     }
-                } catch (err) {
-                    showNotify('Failed to save education milestone', false);
+                    showNotify(eduId ? 'Education milestone updated successfully!' : 'Education milestone published successfully!');
+                    loadData();
+                } else {
+                    showNotify((d && (d.message || d.error)) || 'Error saving education milestone', false);
                 }
             });
         }
@@ -2921,18 +3044,17 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                     form.append('resume', resumeSelectedFile);
                 }
 
-                try {
-                    const res = await fetch('/api/admin/resumes', { method: 'POST', body: form });
-                    const d = await res.json();
-                    if (d.success) {
-                        showNotify(id ? 'Resume updated successfully!' : 'Resume uploaded & added successfully!');
-                        resetResumeForm();
-                        loadData();
-                    } else {
-                        showNotify(d.message || 'Error saving resume', false);
-                    }
-                } catch (err) {
-                    showNotify('Failed to save resume', false);
+                const submitBtn = document.getElementById('resumeSubmitBtn');
+                const d = await uploadWithLiquidProgress('/api/admin/resumes', form, submitBtn, {
+                    startTitle: id ? 'Updating Resume...' : 'Uploading Resume...',
+                    doneTitle: id ? 'Resume Updated!' : 'Resume Uploaded!'
+                });
+                if (d && d.success) {
+                    showNotify(id ? 'Resume updated successfully!' : 'Resume uploaded & added successfully!');
+                    resetResumeForm();
+                    loadData();
+                } else {
+                    showNotify((d && d.message) || 'Error saving resume', false);
                 }
             });
         }

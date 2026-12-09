@@ -593,12 +593,29 @@ def load_data(force_refresh=False):
 
     return {"projects": [], "certificates": [], "resume": {}, "skills": [], "education": [], "experience": DEFAULT_EXPERIENCES}
 
-def save_data(data):
+_UPLOADED_FILES_TABLE_READY = False
+
+def _ensure_uploaded_files_table(cur):
+    global _UPLOADED_FILES_TABLE_READY
+    if _UPLOADED_FILES_TABLE_READY:
+        return
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS uploaded_files (
+            file_path TEXT PRIMARY KEY,
+            file_name VARCHAR(255) NOT NULL,
+            mime_type VARCHAR(128) NOT NULL,
+            file_data TEXT NOT NULL,
+            updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+    """)
+    _UPLOADED_FILES_TABLE_READY = True
+
+def save_data(data, conn=None, update_schema_file=True):
     global _DATA_CACHE
     _DATA_CACHE = data  # Instant in-memory cache update for sub-millisecond API response
-    # 1. Update schema.sql fallback if present (keeps SQL file 100% updated with live state)
+    # 1. Update schema.sql fallback locally/offline if present
     schema_sql_path = os.path.join(BASE_DIR, "database", "schema.sql")
-    if os.path.exists(schema_sql_path):
+    if update_schema_file and os.path.exists(schema_sql_path):
         try:
             with open(schema_sql_path, "r", encoding="utf-8") as f:
                 content = f.read()
@@ -611,12 +628,13 @@ def save_data(data):
         except Exception as e:
             print("[Database] Error updating schema.sql state:", e)
 
-    # 2. Save directly to PostgreSQL if DATABASE_URL is active
-    conn = get_db_connection()
-    if conn:
+    # 2. Save directly to PostgreSQL if DATABASE_URL is active (reuses caller conn when provided)
+    own_conn = conn is None
+    db_conn = get_db_connection() if own_conn else conn
+    if db_conn:
         try:
             import psycopg2.extras
-            with conn.cursor() as cur:
+            with db_conn.cursor() as cur:
                 cur.execute("""
                     INSERT INTO portfolio_state (id, data, updated_at)
                     VALUES ('main', %s, CURRENT_TIMESTAMP)
@@ -624,33 +642,29 @@ def save_data(data):
                         data = EXCLUDED.data,
                         updated_at = CURRENT_TIMESTAMP;
                 """, (psycopg2.extras.Json(data),))
-                conn.commit()
-            conn.close()
+                db_conn.commit()
         except Exception as e:
             print("[Database] Error saving to PostgreSQL:", e)
-            if conn:
-                conn.rollback()
-                conn.close()
+            try:
+                db_conn.rollback()
+            except Exception:
+                pass
+        finally:
+            if own_conn:
+                db_conn.close()
 
-def save_uploaded_blob(rel_path, file_bytes, filename, mime_type="application/pdf"):
+def save_uploaded_blob(rel_path, file_bytes, filename, mime_type="application/pdf", conn=None, commit=True):
     """Saves file blob to PostgreSQL so Render ephemeral resets NEVER lose uploaded files."""
     if not rel_path or not file_bytes:
         return
     norm_path = rel_path.replace("\\", "/").strip().lstrip("/")
     b64_data = base64.b64encode(file_bytes).decode("utf-8")
-    conn = get_db_connection()
-    if conn:
+    own_conn = conn is None
+    db_conn = get_db_connection() if own_conn else conn
+    if db_conn:
         try:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS uploaded_files (
-                        file_path TEXT PRIMARY KEY,
-                        file_name VARCHAR(255) NOT NULL,
-                        mime_type VARCHAR(128) NOT NULL,
-                        file_data TEXT NOT NULL,
-                        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-                    );
-                """)
+            with db_conn.cursor() as cur:
+                _ensure_uploaded_files_table(cur)
                 cur.execute("""
                     INSERT INTO uploaded_files (file_path, file_name, mime_type, file_data, updated_at)
                     VALUES (%s, %s, %s, %s, CURRENT_TIMESTAMP)
@@ -660,13 +674,17 @@ def save_uploaded_blob(rel_path, file_bytes, filename, mime_type="application/pd
                         file_data = EXCLUDED.file_data,
                         updated_at = CURRENT_TIMESTAMP;
                 """, (norm_path, filename, mime_type, b64_data))
-                conn.commit()
-            conn.close()
+                if commit or own_conn:
+                    db_conn.commit()
         except Exception as e:
             print("[Database] Error saving uploaded file blob to PostgreSQL:", e)
-            if conn:
-                conn.rollback()
-                conn.close()
+            try:
+                db_conn.rollback()
+            except Exception:
+                pass
+        finally:
+            if own_conn:
+                db_conn.close()
 
 def get_uploaded_blob(rel_path):
     """Retrieves file from PostgreSQL if missing from local disk (e.g. after Render restart)."""
@@ -691,7 +709,7 @@ def get_uploaded_blob(rel_path):
             conn.close()
     return None
 
-def delete_upload_file(rel_path):
+def delete_upload_file(rel_path, conn=None, commit=True):
     """Safely delete an uploaded file from disk and PostgreSQL blob table"""
     if not rel_path or not isinstance(rel_path, str):
         return
@@ -704,16 +722,22 @@ def delete_upload_file(rel_path):
         except Exception as e:
             print(f"Error removing upload file {rel_path}:", e)
     # Also delete from PostgreSQL uploaded_files table
-    conn = get_db_connection()
-    if conn:
+    own_conn = conn is None
+    db_conn = get_db_connection() if own_conn else conn
+    if db_conn:
         try:
-            with conn.cursor() as cur:
+            with db_conn.cursor() as cur:
                 cur.execute("DELETE FROM uploaded_files WHERE file_path = %s;", (norm_path,))
-                conn.commit()
-            conn.close()
+                if commit or own_conn:
+                    db_conn.commit()
         except Exception:
-            if conn:
-                conn.close()
+            try:
+                db_conn.rollback()
+            except Exception:
+                pass
+        finally:
+            if own_conn:
+                db_conn.close()
 
 # =========================================================================
 # Dedicated Resume & Static Asset Serving (Zero-Flicker, Zero-Cache)
@@ -1034,109 +1058,115 @@ def add_or_update_project():
             "svg": svg
         })
 
-    # 1. Collect newly uploaded slide images
-    new_slides = []
-    files = request.files.getlist("images")
-    for idx, f in enumerate(files):
-        if f and f.filename:
-            fname = secure_filename(f.filename)
-            unique_name = f"{proj_id}_{int(time.time())}_{idx}_{fname}"
-            fpath = os.path.join(UPLOAD_PROJECTS, unique_name)
-            f.save(fpath)
-            slide_rel = f"assets/uploads/projects/{unique_name}"
+    # Reuse a single DB connection across all slide uploads, cleanup & state save
+    db_conn = get_db_connection()
+    try:
+        # 1. Collect newly uploaded slide images
+        new_slides = []
+        files = request.files.getlist("images")
+        for idx, f in enumerate(files):
+            if f and f.filename:
+                fname = secure_filename(f.filename)
+                unique_name = f"{proj_id}_{int(time.time())}_{idx}_{fname}"
+                fpath = os.path.join(UPLOAD_PROJECTS, unique_name)
+                f.save(fpath)
+                slide_rel = f"assets/uploads/projects/{unique_name}"
+                try:
+                    with open(fpath, "rb") as sf:
+                        s_bytes = sf.read()
+                    ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else "webp"
+                    mtype = mimetypes.guess_type(fname)[0] or f"image/{ext}"
+                    save_uploaded_blob(slide_rel, s_bytes, fname, mtype, conn=db_conn, commit=False)
+                except Exception:
+                    pass
+                new_slides.append({
+                    "webp": slide_rel,
+                    "alt": f"{title} Screenshot"
+                })
+
+        # 2. Collect preserved existing slides
+        existing_slides = []
+        existing_slides_json = request.form.get("existingSlidesJson")
+        if existing_slides_json:
             try:
-                with open(fpath, "rb") as sf:
-                    s_bytes = sf.read()
-                ext = fname.rsplit(".", 1)[-1].lower() if "." in fname else "webp"
-                mtype = mimetypes.guess_type(fname)[0] or f"image/{ext}"
-                save_uploaded_blob(slide_rel, s_bytes, fname, mtype)
-            except Exception as _e:
+                parsed_slides = json.loads(existing_slides_json)
+                if isinstance(parsed_slides, list):
+                    existing_slides = parsed_slides
+            except Exception:
                 pass
-            new_slides.append({
-                "webp": slide_rel,
-                "alt": f"{title} Screenshot"
-            })
 
-    # 2. Collect preserved existing slides
-    existing_slides = []
-    existing_slides_json = request.form.get("existingSlidesJson")
-    if existing_slides_json:
-        try:
-            parsed_slides = json.loads(existing_slides_json)
-            if isinstance(parsed_slides, list):
-                existing_slides = parsed_slides
-        except Exception:
-            pass
+        # 3. Assemble slides based on slideOrderPlanJson, or default to (new_slides + existing_slides)
+        order_plan_json = request.form.get("slideOrderPlanJson")
+        slides = []
+        if order_plan_json:
+            try:
+                order_plan = json.loads(order_plan_json)
+                if isinstance(order_plan, list) and order_plan:
+                    for token in order_plan:
+                        parts = str(token).split(":")
+                        if len(parts) == 2:
+                            t_type, t_idx = parts[0], int(parts[1])
+                            if t_type == "new" and 0 <= t_idx < len(new_slides):
+                                slides.append(new_slides[t_idx])
+                            elif t_type == "existing" and 0 <= t_idx < len(existing_slides):
+                                slides.append(existing_slides[t_idx])
+            except Exception:
+                slides = []
 
-    # 3. Assemble slides based on slideOrderPlanJson, or default to (new_slides + existing_slides)
-    order_plan_json = request.form.get("slideOrderPlanJson")
-    slides = []
-    if order_plan_json:
-        try:
-            order_plan = json.loads(order_plan_json)
-            if isinstance(order_plan, list) and order_plan:
-                for token in order_plan:
-                    parts = str(token).split(":")
-                    if len(parts) == 2:
-                        t_type, t_idx = parts[0], int(parts[1])
-                        if t_type == "new" and 0 <= t_idx < len(new_slides):
-                            slides.append(new_slides[t_idx])
-                        elif t_type == "existing" and 0 <= t_idx < len(existing_slides):
-                            slides.append(existing_slides[t_idx])
-        except Exception:
-            slides = []
+        # If no order plan was specified or empty, newly uploaded slides are placed first as primary,
+        # while ALL existing slides are preserved right after them!
+        if not slides:
+            slides = new_slides + existing_slides
 
-    # If no order plan was specified or empty, newly uploaded slides are placed first as primary,
-    # while ALL existing slides are preserved right after them!
-    if not slides:
-        slides = new_slides + existing_slides
+        # Check for existing project to preserve slides if no images passed
+        existing_idx = next((i for i, p in enumerate(data.get("projects", [])) if p["id"] == proj_id), -1)
 
-    # Check for existing project to preserve slides if no images passed
-    existing_idx = next((i for i, p in enumerate(data.get("projects", [])) if p["id"] == proj_id), -1)
+        if not slides:
+            if existing_idx >= 0 and data["projects"][existing_idx].get("slides"):
+                slides = data["projects"][existing_idx]["slides"]
+            else:
+                fallback_img = request.form.get("imagePath", "assets/uploads/projects/thrianex image/thumblain.webp")
+                slides.append({
+                    "webp": fallback_img,
+                    "alt": f"{title} Screenshot 1"
+                })
 
-    if not slides:
-        if existing_idx >= 0 and data["projects"][existing_idx].get("slides"):
-            slides = data["projects"][existing_idx]["slides"]
+        # Ensure clean sequential alt text
+        for s_idx, s in enumerate(slides):
+            if not s.get("alt") or s.get("alt") == f"{title} Screenshot":
+                s["alt"] = f"{title} Screenshot {s_idx + 1}"
+
+        new_project = {
+            "id": proj_id,
+            "title": title,
+            "categoryBadge": category_badge,
+            "categoryTag": category_tag,
+            "description": description,
+            "codeUrl": code_url,
+            "demoUrl": demo_url,
+            "slides": slides,
+            "skills": skills
+        }
+
+        if existing_idx >= 0:
+            # Clean up only explicitly removed uploaded slide images from disk & DB
+            old_slides = data["projects"][existing_idx].get("slides", [])
+            new_slide_paths = {s.get("webp") for s in slides if s.get("webp")}
+            for old_s in old_slides:
+                old_p = old_s.get("webp") or old_s.get("src")
+                if old_p and old_p not in new_slide_paths:
+                    delete_upload_file(old_p, conn=db_conn, commit=False)
+            # Move updated project to top of list so it immediately shows first on the live portfolio!
+            data["projects"].pop(existing_idx)
+            data["projects"].insert(0, new_project)
         else:
-            fallback_img = request.form.get("imagePath", "assets/uploads/projects/thrianex image/thumblain.webp")
-            slides.append({
-                "webp": fallback_img,
-                "alt": f"{title} Screenshot 1"
-            })
+            data["projects"].insert(0, new_project)
 
-    # Ensure clean sequential alt text
-    for s_idx, s in enumerate(slides):
-        if not s.get("alt") or s.get("alt") == f"{title} Screenshot":
-            s["alt"] = f"{title} Screenshot {s_idx + 1}"
-
-    new_project = {
-        "id": proj_id,
-        "title": title,
-        "categoryBadge": category_badge,
-        "categoryTag": category_tag,
-        "description": description,
-        "codeUrl": code_url,
-        "demoUrl": demo_url,
-        "slides": slides,
-        "skills": skills
-    }
-
-    if existing_idx >= 0:
-        # Clean up only explicitly removed uploaded slide images from disk
-        old_slides = data["projects"][existing_idx].get("slides", [])
-        new_slide_paths = {s.get("webp") for s in slides if s.get("webp")}
-        for old_s in old_slides:
-            old_p = old_s.get("webp") or old_s.get("src")
-            if old_p and old_p not in new_slide_paths:
-                delete_upload_file(old_p)
-        # Move updated project to top of list so it immediately shows first on the live portfolio!
-        data["projects"].pop(existing_idx)
-        data["projects"].insert(0, new_project)
-    else:
-        data["projects"].insert(0, new_project)
-
-    save_data(data)
-    return jsonify({"success": True, "message": "Project saved successfully", "project": new_project})
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({"success": True, "message": "Project saved successfully", "project": new_project})
+    finally:
+        if db_conn:
+            db_conn.close()
 
 @app.route("/api/admin/projects/<proj_id>", methods=["DELETE"])
 def delete_project(proj_id):
@@ -1177,65 +1207,70 @@ def add_certificate():
 
     cert_id = request.form.get("id") or ("cert_" + str(int(time.time())))
     
-    # Handle certificate file upload (PDF, Image, Word Doc)
-    uploaded_file = request.files.get("file") or request.files.get("image")
-    cert_file_path = ""
-    cert_file_name = ""
-    file_type = ""
-    if uploaded_file and uploaded_file.filename:
-        safe_fname = secure_filename(uploaded_file.filename) or f"certificate_{int(time.time())}.pdf"
-        ext = safe_fname.rsplit(".", 1)[-1].lower() if "." in safe_fname else "pdf"
-        unique_name = f"{cert_id}_{int(time.time())}_{safe_fname}"
-        fpath = os.path.join(UPLOAD_CERTS, unique_name)
-        uploaded_file.save(fpath)
-        cert_file_path = f"assets/uploads/certificates/{unique_name}"
-        cert_file_name = safe_fname
-        file_type = ext
-        with open(fpath, "rb") as f_in:
-            save_uploaded_blob(cert_file_path, f_in.read(), cert_file_name, "application/pdf" if ext == "pdf" else f"image/{ext}")
+    db_conn = get_db_connection()
+    try:
+        # Handle certificate file upload (PDF, Image, Word Doc)
+        uploaded_file = request.files.get("file") or request.files.get("image")
+        cert_file_path = ""
+        cert_file_name = ""
+        file_type = ""
+        if uploaded_file and uploaded_file.filename:
+            safe_fname = secure_filename(uploaded_file.filename) or f"certificate_{int(time.time())}.pdf"
+            ext = safe_fname.rsplit(".", 1)[-1].lower() if "." in safe_fname else "pdf"
+            unique_name = f"{cert_id}_{int(time.time())}_{safe_fname}"
+            fpath = os.path.join(UPLOAD_CERTS, unique_name)
+            uploaded_file.save(fpath)
+            cert_file_path = f"assets/uploads/certificates/{unique_name}"
+            cert_file_name = safe_fname
+            file_type = ext
+            with open(fpath, "rb") as f_in:
+                save_uploaded_blob(cert_file_path, f_in.read(), cert_file_name, "application/pdf" if ext == "pdf" else f"image/{ext}", conn=db_conn, commit=False)
 
-    existing_idx = next((i for i, c in enumerate(data.get("certificates", [])) if c.get("id") == cert_id), -1)
+        existing_idx = next((i for i, c in enumerate(data.get("certificates", [])) if c.get("id") == cert_id), -1)
 
-    existing_file_param = request.form.get("existingFile") or request.form.get("existingImage")
-    if not cert_file_path and existing_file_param is not None:
-        cert_file_path = existing_file_param.strip()
-    elif not cert_file_path and existing_idx >= 0:
-        cert_file_path = data["certificates"][existing_idx].get("documentPath") or data["certificates"][existing_idx].get("image") or ""
+        existing_file_param = request.form.get("existingFile") or request.form.get("existingImage")
+        if not cert_file_path and existing_file_param is not None:
+            cert_file_path = existing_file_param.strip()
+        elif not cert_file_path and existing_idx >= 0:
+            cert_file_path = data["certificates"][existing_idx].get("documentPath") or data["certificates"][existing_idx].get("image") or ""
 
-    # View / credential link is automatically the uploaded certificate document
-    credential_url = ("/" + cert_file_path.lstrip("/")) if cert_file_path else ""
-    if not credential_url and existing_idx >= 0:
-        credential_url = data["certificates"][existing_idx].get("credentialUrl", "")
+        # View / credential link is automatically the uploaded certificate document
+        credential_url = ("/" + cert_file_path.lstrip("/")) if cert_file_path else ""
+        if not credential_url and existing_idx >= 0:
+            credential_url = data["certificates"][existing_idx].get("credentialUrl", "")
 
-    new_cert = {
-        "id": cert_id,
-        "title": title,
-        "issuer": issuer,
-        "date": date or "2024",
-        "category": category,
-        "credentialUrl": credential_url,
-        "link": credential_url,
-        "documentPath": cert_file_path,
-        "fileName": cert_file_name or (cert_file_path.split("/")[-1] if cert_file_path else ""),
-        "fileType": file_type or (cert_file_path.rsplit(".", 1)[-1].lower() if "." in cert_file_path else ""),
-        "description": description,
-        "image": cert_file_path,
-        "iconKey": "medal",
-        "color": "cyan"
-    }
+        new_cert = {
+            "id": cert_id,
+            "title": title,
+            "issuer": issuer,
+            "date": date or "2024",
+            "category": category,
+            "credentialUrl": credential_url,
+            "link": credential_url,
+            "documentPath": cert_file_path,
+            "fileName": cert_file_name or (cert_file_path.split("/")[-1] if cert_file_path else ""),
+            "fileType": file_type or (cert_file_path.rsplit(".", 1)[-1].lower() if "." in cert_file_path else ""),
+            "description": description,
+            "image": cert_file_path,
+            "iconKey": "medal",
+            "color": "cyan"
+        }
 
-    if existing_idx >= 0:
-        old_cert = data["certificates"][existing_idx]
-        old_file = old_cert.get("documentPath") or old_cert.get("image")
-        if old_file and cert_file_path and old_file != cert_file_path and "assets/uploads/certificates/" in old_file:
-            delete_upload_file(old_file)
-        data["certificates"].pop(existing_idx)
-        data["certificates"].insert(0, new_cert)
-    else:
-        data.setdefault("certificates", []).insert(0, new_cert)
+        if existing_idx >= 0:
+            old_cert = data["certificates"][existing_idx]
+            old_file = old_cert.get("documentPath") or old_cert.get("image")
+            if old_file and cert_file_path and old_file != cert_file_path and "assets/uploads/certificates/" in old_file:
+                delete_upload_file(old_file, conn=db_conn, commit=False)
+            data["certificates"].pop(existing_idx)
+            data["certificates"].insert(0, new_cert)
+        else:
+            data.setdefault("certificates", []).insert(0, new_cert)
 
-    save_data(data)
-    return jsonify({"success": True, "message": "Certificate saved successfully", "certificate": new_cert})
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({"success": True, "message": "Certificate saved successfully", "certificate": new_cert})
+    finally:
+        if db_conn:
+            db_conn.close()
 
 @app.route("/api/admin/certificates/<cert_id>", methods=["DELETE"])
 def delete_certificate(cert_id):
@@ -1295,79 +1330,83 @@ def manage_resumes():
     file_name = None
     file_bytes = None
 
-    if file and file.filename:
-        safe_filename = secure_filename(file.filename) or "resume.pdf"
-        timestamp = int(time.time())
-        unique_name = f"resume_{timestamp}_{safe_filename}"
-        abs_dest = os.path.join(UPLOAD_RESUME, unique_name)
-        file.save(abs_dest)
-        file_path = f"assets/uploads/resume/{unique_name}"
-        file_name = safe_filename
-        sz_bytes = os.path.getsize(abs_dest)
-        file_size_str = f"{sz_bytes / 1024:.1f} KB" if sz_bytes < 1048576 else f"{sz_bytes / (1024*1024):.2f} MB"
-        try:
-            with open(abs_dest, "rb") as rf:
-                file_bytes = rf.read()
-            save_uploaded_blob(file_path, file_bytes, file_name, "application/pdf")
-        except Exception as _e:
-            pass
+    if not resume_id and not (file and file.filename):
+        return jsonify({"error": "Please select a PDF file to upload"}), 400
 
-    if resume_id:
-        # Edit existing resume
-        existing = next((r for r in resumes if r.get("id") == resume_id), None)
-        if not existing:
-            return jsonify({"error": "Resume not found"}), 404
-        existing["title"] = title
-        if file_path:
-            old_path = existing.get("filePath")
-            if old_path:
-                delete_upload_file(old_path)
-            existing["filePath"] = file_path
-            existing["fileName"] = file_name
-            existing["fileSize"] = file_size_str
-            existing["uploadedAt"] = time.strftime("%d %b %Y")
-        
-        if is_active:
+    db_conn = get_db_connection()
+    try:
+        if file and file.filename:
+            safe_filename = secure_filename(file.filename) or "resume.pdf"
+            timestamp = int(time.time())
+            unique_name = f"resume_{timestamp}_{safe_filename}"
+            abs_dest = os.path.join(UPLOAD_RESUME, unique_name)
+            file.save(abs_dest)
+            file_path = f"assets/uploads/resume/{unique_name}"
+            file_name = safe_filename
+            sz_bytes = os.path.getsize(abs_dest)
+            file_size_str = f"{sz_bytes / 1024:.1f} KB" if sz_bytes < 1048576 else f"{sz_bytes / (1024*1024):.2f} MB"
+            try:
+                with open(abs_dest, "rb") as rf:
+                    file_bytes = rf.read()
+                save_uploaded_blob(file_path, file_bytes, file_name, "application/pdf", conn=db_conn, commit=False)
+            except Exception:
+                pass
+
+        if resume_id:
+            # Edit existing resume
+            existing = next((r for r in resumes if r.get("id") == resume_id), None)
+            if not existing:
+                return jsonify({"error": "Resume not found"}), 404
+            existing["title"] = title
+            if file_path:
+                old_path = existing.get("filePath")
+                if old_path:
+                    delete_upload_file(old_path, conn=db_conn, commit=False)
+                existing["filePath"] = file_path
+                existing["fileName"] = file_name
+                existing["fileSize"] = file_size_str
+                existing["uploadedAt"] = time.strftime("%d %b %Y")
+            
+            if is_active:
+                for r in resumes:
+                    r["isActive"] = (r.get("id") == resume_id)
+                now_ts = int(time.time())
+                data.setdefault("resume", {})["filePath"] = existing["filePath"]
+                data.setdefault("resume", {})["fileName"] = existing.get("fileName", "Subhankar_Giri_ATS_Resume_No_Photo.pdf")
+                data.setdefault("resume", {})["hasUploadedPdf"] = True
+                data.setdefault("resume", {})["lastUpdated"] = time.strftime("%B %Y")
+                data.setdefault("resume", {})["lastTimestamp"] = now_ts
+            save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+            return jsonify({"success": True, "message": "Resume updated successfully", "resume": existing})
+
+        new_id = f"resume_{int(time.time())}"
+        new_resume = {
+            "id": new_id,
+            "title": title,
+            "fileName": file_name,
+            "filePath": file_path,
+            "fileSize": file_size_str,
+            "uploadedAt": time.strftime("%d %b %Y"),
+            "isActive": is_active
+        }
+
+        if is_active or len(resumes) == 0:
+            new_resume["isActive"] = True
             for r in resumes:
-                r["isActive"] = (r.get("id") == resume_id)
+                r["isActive"] = False
             now_ts = int(time.time())
-            data.setdefault("resume", {})["filePath"] = existing["filePath"]
-            data.setdefault("resume", {})["fileName"] = existing.get("fileName", "Subhankar_Giri_ATS_Resume_No_Photo.pdf")
+            data.setdefault("resume", {})["filePath"] = file_path
+            data.setdefault("resume", {})["fileName"] = file_name
             data.setdefault("resume", {})["hasUploadedPdf"] = True
             data.setdefault("resume", {})["lastUpdated"] = time.strftime("%B %Y")
             data.setdefault("resume", {})["lastTimestamp"] = now_ts
-        save_data(data)
-        return jsonify({"success": True, "message": "Resume updated successfully", "resume": existing})
 
-    # Add new resume
-    if not file_path:
-        return jsonify({"error": "Please select a PDF file to upload"}), 400
-
-    new_id = f"resume_{int(time.time())}"
-    new_resume = {
-        "id": new_id,
-        "title": title,
-        "fileName": file_name,
-        "filePath": file_path,
-        "fileSize": file_size_str,
-        "uploadedAt": time.strftime("%d %b %Y"),
-        "isActive": is_active
-    }
-
-    if is_active or len(resumes) == 0:
-        new_resume["isActive"] = True
-        for r in resumes:
-            r["isActive"] = False
-        now_ts = int(time.time())
-        data.setdefault("resume", {})["filePath"] = file_path
-        data.setdefault("resume", {})["fileName"] = file_name
-        data.setdefault("resume", {})["hasUploadedPdf"] = True
-        data.setdefault("resume", {})["lastUpdated"] = time.strftime("%B %Y")
-        data.setdefault("resume", {})["lastTimestamp"] = now_ts
-
-    resumes.insert(0, new_resume)
-    save_data(data)
-    return jsonify({"success": True, "message": "Resume uploaded successfully", "resume": new_resume})
+        resumes.insert(0, new_resume)
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({"success": True, "message": "Resume uploaded successfully", "resume": new_resume})
+    finally:
+        if db_conn:
+            db_conn.close()
 
 
 @app.route("/api/admin/resumes/<resume_id>", methods=["DELETE"])
@@ -1631,81 +1670,86 @@ def add_or_update_education():
         except Exception:
             pass
 
-    # 2. Collect newly uploaded document files (up to 5 maximum)
-    new_docs = []
-    uploaded_files = request.files.getlist("documents")
-    for idx, f in enumerate(uploaded_files):
-        if f and f.filename:
-            safe_name = secure_filename(f.filename) or f"document_{idx+1}.pdf"
-            ext = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else "pdf"
-            unique_name = f"{edu_id}_{int(time.time())}_{idx}_{safe_name}"
-            abs_dest = os.path.join(UPLOAD_EDUCATION, unique_name)
-            f.save(abs_dest)
-            sz_bytes = os.path.getsize(abs_dest)
-            sz_str = f"{sz_bytes / 1024:.1f} KB" if sz_bytes < 1048576 else f"{sz_bytes / (1024*1024):.2f} MB"
-            doc_rel = f"assets/uploads/education/{unique_name}"
-            try:
-                with open(abs_dest, "rb") as edf:
-                    e_bytes = edf.read()
-                mime_type = "application/pdf" if ext == "pdf" else (mimetypes.guess_type(safe_name)[0] or "application/octet-stream")
-                save_uploaded_blob(doc_rel, e_bytes, safe_name, mime_type)
-            except Exception as _e:
-                pass
-            new_docs.append({
-                "fileName": safe_name,
-                "filePath": doc_rel,
-                "fileSize": sz_str,
-                "fileType": ext
-            })
+    db_conn = get_db_connection()
+    try:
+        # 2. Collect newly uploaded document files (up to 5 maximum)
+        new_docs = []
+        uploaded_files = request.files.getlist("documents")
+        for idx, f in enumerate(uploaded_files):
+            if f and f.filename:
+                safe_name = secure_filename(f.filename) or f"document_{idx+1}.pdf"
+                ext = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else "pdf"
+                unique_name = f"{edu_id}_{int(time.time())}_{idx}_{safe_name}"
+                abs_dest = os.path.join(UPLOAD_EDUCATION, unique_name)
+                f.save(abs_dest)
+                sz_bytes = os.path.getsize(abs_dest)
+                sz_str = f"{sz_bytes / 1024:.1f} KB" if sz_bytes < 1048576 else f"{sz_bytes / (1024*1024):.2f} MB"
+                doc_rel = f"assets/uploads/education/{unique_name}"
+                try:
+                    with open(abs_dest, "rb") as edf:
+                        e_bytes = edf.read()
+                    mime_type = "application/pdf" if ext == "pdf" else (mimetypes.guess_type(safe_name)[0] or "application/octet-stream")
+                    save_uploaded_blob(doc_rel, e_bytes, safe_name, mime_type, conn=db_conn, commit=False)
+                except Exception:
+                    pass
+                new_docs.append({
+                    "fileName": safe_name,
+                    "filePath": doc_rel,
+                    "fileSize": sz_str,
+                    "fileType": ext
+                })
 
-    # Combine existing + new documents, capped at 5
-    all_docs = (existing_docs + new_docs)[:5]
+        # Combine existing + new documents, capped at 5
+        all_docs = (existing_docs + new_docs)[:5]
 
-    edu_list = data.setdefault("education", [])
-    existing_idx = next((i for i, e in enumerate(edu_list) if e.get("id") == edu_id), -1)
+        edu_list = data.setdefault("education", [])
+        existing_idx = next((i for i, e in enumerate(edu_list) if e.get("id") == edu_id), -1)
 
-    # 3. Clean up removed old files from disk
-    if existing_idx >= 0:
-        old_docs = edu_list[existing_idx].get("documents", [])
-        new_paths = {d.get("filePath") for d in all_docs if d.get("filePath")}
-        for od in old_docs:
-            old_p = od.get("filePath")
-            if old_p and old_p not in new_paths and "assets/uploads/education/" in old_p:
-                delete_upload_file(old_p)
+        # 3. Clean up removed old files from disk & DB
+        if existing_idx >= 0:
+            old_docs = edu_list[existing_idx].get("documents", [])
+            new_paths = {d.get("filePath") for d in all_docs if d.get("filePath")}
+            for od in old_docs:
+                old_p = od.get("filePath")
+                if old_p and old_p not in new_paths and "assets/uploads/education/" in old_p:
+                    delete_upload_file(old_p, conn=db_conn, commit=False)
 
-    # 4. Resolve downloadLink & viewLink directly to the primary uploaded document
-    download_link = ""
-    view_link = ""
-    if all_docs:
-        primary_doc_path = "/" + all_docs[0]["filePath"].lstrip("/")
-        download_link = primary_doc_path
-        view_link = primary_doc_path
-    elif existing_idx >= 0:
-        download_link = edu_list[existing_idx].get("downloadLink", "")
-        view_link = edu_list[existing_idx].get("viewLink", "") or download_link
+        # 4. Resolve downloadLink & viewLink directly to the primary uploaded document
+        download_link = ""
+        view_link = ""
+        if all_docs:
+            primary_doc_path = "/" + all_docs[0]["filePath"].lstrip("/")
+            download_link = primary_doc_path
+            view_link = primary_doc_path
+        elif existing_idx >= 0:
+            download_link = edu_list[existing_idx].get("downloadLink", "")
+            view_link = edu_list[existing_idx].get("viewLink", "") or download_link
 
-    new_edu = {
-        "id": edu_id,
-        "degree": degree,
-        "institution": institution,
-        "timeline": timeline,
-        "status": status,
-        "grade": grade,
-        "details": details,
-        "viewLink": view_link,
-        "downloadLink": download_link,
-        "link": view_link or download_link,
-        "documents": all_docs,
-        "color": color
-    }
+        new_edu = {
+            "id": edu_id,
+            "degree": degree,
+            "institution": institution,
+            "timeline": timeline,
+            "status": status,
+            "grade": grade,
+            "details": details,
+            "viewLink": view_link,
+            "downloadLink": download_link,
+            "link": view_link or download_link,
+            "documents": all_docs,
+            "color": color
+        }
 
-    if existing_idx >= 0:
-        edu_list[existing_idx] = new_edu
-    else:
-        edu_list.append(new_edu)
+        if existing_idx >= 0:
+            edu_list[existing_idx] = new_edu
+        else:
+            edu_list.append(new_edu)
 
-    save_data(data)
-    return jsonify({"success": True, "message": "Education milestone saved successfully", "education": new_edu})
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({"success": True, "message": "Education milestone saved successfully", "education": new_edu})
+    finally:
+        if db_conn:
+            db_conn.close()
 
 @app.route("/api/admin/education/<edu_id>", methods=["DELETE"])
 def delete_education(edu_id):

@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=43">
-    <link rel="stylesheet" href="admin.css?v=46">
+    <link rel="stylesheet" href="admin.css?v=47">
 </head>
 
 <body data-theme="dark">
@@ -910,9 +910,37 @@
         </div>
     </div>
 
+    <!-- 3D Liquid Glass Upload & Publish Progress HUD -->
+    <div id="uploadProgressOverlay" class="upload-hud-overlay" aria-hidden="true">
+        <div class="upload-hud-card" role="status" aria-live="polite">
+            <div class="upload-hud-orb" id="uploadHudOrb">
+                <div class="upload-orb-ring outer"></div>
+                <div class="upload-orb-ring inner"></div>
+                <div class="upload-orb-ripple"></div>
+                <svg class="upload-orb-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <svg class="upload-orb-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <div class="upload-hud-title" id="uploadHudTitle">Uploading to Cloud...</div>
+            <div class="upload-hud-sub" id="uploadHudSub">Optimizing &amp; syncing assets</div>
+            <div class="upload-hud-track">
+                <div class="upload-hud-fill" id="uploadHudFill"></div>
+            </div>
+            <div class="upload-hud-meta">
+                <span id="uploadHudPct">0%</span>
+                <span id="uploadHudBytes">Preparing...</span>
+            </div>
+        </div>
+    </div>
+
     <!-- ============================================================
          ADMIN SCRIPTS & LOGIC
          ============================================================ -->
-    <script src="admin.js?v=46"></script>
+    <script src="admin.js?v=47"></script>
 </body>
 </html>
