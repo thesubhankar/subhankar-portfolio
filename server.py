@@ -940,14 +940,57 @@ def add_no_cache_headers(response):
         response.headers["Expires"] = "0"
     return response
 
+def _ensure_profile_photos(data):
+    """Keeps data['profile'] and data['profilePhotos'] card library synchronized."""
+    if not isinstance(data, dict):
+        return data
+    profile_obj = data.setdefault("profile", {})
+    photos = data.get("profilePhotos")
+    if not isinstance(photos, list) or len(photos) == 0:
+        photos = []
+        cur_path = (profile_obj.get("imagePath") or "").strip()
+        if cur_path and "assets/uploads/profile/" in cur_path:
+            photos.append({
+                "id": f"photo_{int(profile_obj.get('updatedAt') or time.time())}",
+                "title": profile_obj.get("title") or profile_obj.get("fileName") or "Custom Profile Photo",
+                "imagePath": cur_path,
+                "fileName": profile_obj.get("fileName") or cur_path.split("/")[-1],
+                "fileSize": profile_obj.get("fileSize") or "",
+                "uploadedAt": time.strftime("%d %b %Y"),
+                "updatedAt": int(profile_obj.get("updatedAt") or time.time()),
+                "isActive": True,
+                "isDefault": False
+            })
+        photos.append({
+            "id": "photo_default",
+            "title": "Original Profile Photo",
+            "imagePath": "assets/images/profile.jpg",
+            "fileName": "profile.jpg",
+            "fileSize": "",
+            "uploadedAt": "Built-in",
+            "updatedAt": 0,
+            "isActive": (len(photos) == 0),
+            "isDefault": True
+        })
+        data["profilePhotos"] = photos
+
+    active_item = next((p for p in photos if p.get("isActive")), None)
+    if not active_item and photos:
+        photos[0]["isActive"] = True
+        active_item = photos[0]
+    if active_item:
+        profile_obj["imagePath"] = active_item.get("imagePath") or "assets/images/profile.jpg"
+        profile_obj["fileName"] = active_item.get("fileName") or "profile.jpg"
+        profile_obj["fileSize"] = active_item.get("fileSize") or ""
+        profile_obj["updatedAt"] = int(active_item.get("updatedAt") or 0)
+        profile_obj["isCustom"] = not bool(active_item.get("isDefault"))
+    return data
+
 def _prepare_portfolio_payload(data):
     """Ensures profile fallback and injects brand SVGs on skills and project badges."""
     if not isinstance(data, dict):
         return {}
-    profile_obj = data.setdefault("profile", {})
-    if not profile_obj.get("imagePath"):
-        profile_obj["imagePath"] = "assets/images/profile.jpg"
-        profile_obj.setdefault("isCustom", False)
+    _ensure_profile_photos(data)
     for cat in data.get("skills", []):
         for s in cat.get("skills", []):
             s["svg"] = get_skill_svg(s.get("name", ""), s.get("key"))
@@ -1519,31 +1562,19 @@ def manage_resumes():
 
 
 # =========================================================================
-# Profile Photo Upload & Reset Management
+# Profile Photo Library Management (Multi-Card History + Set Active + Delete)
 # =========================================================================
-@app.route("/api/admin/profile-photo", methods=["POST", "DELETE"])
+@app.route("/api/admin/profile-photo", methods=["GET", "POST"])
 def manage_profile_photo():
-    data = load_data()
-    profile_obj = data.setdefault("profile", {})
+    data = _ensure_profile_photos(load_data())
+    photos = data.setdefault("profilePhotos", [])
 
-    if request.method == "DELETE":
-        db_conn = get_db_connection()
-        try:
-            old_path = (profile_obj.get("imagePath") or "").strip()
-            if old_path and "assets/uploads/profile/" in old_path:
-                delete_upload_file(old_path, conn=db_conn, commit=False)
-            data["profile"] = {
-                "imagePath": "assets/images/profile.jpg",
-                "fileName": "profile.jpg",
-                "fileSize": "",
-                "updatedAt": int(time.time()),
-                "isCustom": False
-            }
-            save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
-            return jsonify({"success": True, "message": "Restored default profile photo", "profile": data["profile"]})
-        finally:
-            if db_conn:
-                db_conn.close()
+    if request.method == "GET":
+        return jsonify({
+            "success": True,
+            "profile": data.get("profile", {}),
+            "profilePhotos": photos
+        })
 
     uploaded_file = request.files.get("photo") or request.files.get("image") or request.files.get("file")
     if not uploaded_file or not uploaded_file.filename:
@@ -1554,9 +1585,11 @@ def manage_profile_photo():
     if ext not in ("webp", "png", "jpg", "jpeg", "gif"):
         return jsonify({"error": "Unsupported image format. Please use PNG, JPG, or WEBP."}), 400
 
+    title = request.form.get("title", "").strip() or os.path.splitext(safe_fname)[0].replace("_", " ").replace("-", " ").title() or "Profile Photo"
+    is_active = request.form.get("isActive", "true").lower() in ("true", "1", "yes")
+
     db_conn = get_db_connection()
     try:
-        old_path = (profile_obj.get("imagePath") or "").strip()
         ts = int(time.time())
         unique_name = f"profile_{ts}_{safe_fname}"
         abs_dest = os.path.join(UPLOAD_PROFILE, unique_name)
@@ -1573,18 +1606,84 @@ def manage_profile_photo():
         except Exception:
             pass
 
-        if old_path and old_path != rel_path and "assets/uploads/profile/" in old_path:
-            delete_upload_file(old_path, conn=db_conn, commit=False)
-
-        data["profile"] = {
+        new_photo = {
+            "id": f"photo_{ts}",
+            "title": title,
             "imagePath": rel_path,
             "fileName": safe_fname,
             "fileSize": sz_str,
+            "uploadedAt": time.strftime("%d %b %Y"),
             "updatedAt": ts,
-            "isCustom": True
+            "isActive": is_active,
+            "isDefault": False
         }
+
+        if is_active or len(photos) == 0:
+            new_photo["isActive"] = True
+            for p in photos:
+                p["isActive"] = False
+
+        photos.insert(0, new_photo)
+        _ensure_profile_photos(data)
         save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
-        return jsonify({"success": True, "message": "Profile photo updated successfully!", "profile": data["profile"]})
+        return jsonify({
+            "success": True,
+            "message": "Profile photo uploaded successfully!",
+            "photo": new_photo,
+            "profile": data["profile"],
+            "profilePhotos": photos
+        })
+    finally:
+        if db_conn:
+            db_conn.close()
+
+
+@app.route("/api/admin/profile-photo/<photo_id>/activate", methods=["POST"])
+def activate_profile_photo_item(photo_id):
+    data = _ensure_profile_photos(load_data())
+    photos = data.setdefault("profilePhotos", [])
+    target = next((p for p in photos if p.get("id") == photo_id), None)
+    if not target:
+        return jsonify({"error": "Profile photo not found"}), 404
+
+    for p in photos:
+        p["isActive"] = (p.get("id") == photo_id)
+
+    _ensure_profile_photos(data)
+    save_data(data)
+    return jsonify({
+        "success": True,
+        "message": f"'{target.get('title')}' set as live portfolio photo!",
+        "profile": data["profile"],
+        "profilePhotos": photos
+    })
+
+
+@app.route("/api/admin/profile-photo/<photo_id>", methods=["DELETE"])
+def delete_profile_photo_item(photo_id):
+    data = _ensure_profile_photos(load_data())
+    photos = data.setdefault("profilePhotos", [])
+    target = next((p for p in photos if p.get("id") == photo_id), None)
+    if not target:
+        return jsonify({"error": "Profile photo not found"}), 404
+    if target.get("isDefault") or photo_id == "photo_default":
+        return jsonify({"error": "Default built-in profile photo cannot be deleted"}), 400
+
+    db_conn = get_db_connection()
+    try:
+        fpath = (target.get("imagePath") or "").strip()
+        if fpath and "assets/uploads/profile/" in fpath:
+            delete_upload_file(fpath, conn=db_conn, commit=False)
+
+        data["profilePhotos"] = [p for p in photos if p.get("id") != photo_id]
+        _ensure_profile_photos(data)
+        save_data(data, conn=db_conn, update_schema_file=(db_conn is None))
+        return jsonify({
+            "success": True,
+            "message": "Profile photo deleted successfully",
+            "profile": data["profile"],
+            "profilePhotos": data["profilePhotos"]
+        })
     finally:
         if db_conn:
             db_conn.close()

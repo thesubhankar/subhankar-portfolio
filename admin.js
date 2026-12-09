@@ -2,7 +2,7 @@
    SUBHANKAR GIRI PORTFOLIO - ADMIN STUDIO ENGINE (admin.js)
    ========================================================================== */
 
-let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, skills: [], education: [], experience: [] };
+let PORTFOLIO_DATA = { profile: {}, profilePhotos: [], projects: [], certificates: [], resume: {}, skills: [], education: [], experience: [] };
         let AVAILABLE_LOGOS = {};
 
         // --- Theme Engine Initialization (Matches script.js) ---
@@ -403,7 +403,7 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
         }
 
         // =========================================================================
-        // [1] Profile Photo Manager
+        // [1] Profile Photo Manager (Multi-Card Library + Set Active + View + Delete)
         // =========================================================================
         let profileSelectedFile = null;
         let profilePreviewObjUrl = null;
@@ -414,7 +414,6 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
             const previewImg = document.getElementById('adminProfilePreviewImg');
             const badgeEl = document.getElementById('profilePhotoStatusBadge');
             const metaEl = document.getElementById('adminProfileMetaText');
-            const resetBtn = document.getElementById('profileResetBtn');
             const viewBtn = document.getElementById('profileViewBtn');
 
             if (previewImg && !profileSelectedFile) {
@@ -429,7 +428,7 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
 
             if (badgeEl) {
                 if (prof.isCustom) {
-                    badgeEl.textContent = prof.fileSize ? `Custom Photo (${prof.fileSize})` : 'Custom Photo';
+                    badgeEl.textContent = prof.fileSize ? `Active Custom (${prof.fileSize})` : 'Active Custom';
                     badgeEl.style.color = '#10B981';
                     badgeEl.style.borderColor = 'rgba(16, 185, 129, 0.4)';
                 } else {
@@ -441,9 +440,126 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
             if (metaEl && !profileSelectedFile) {
                 metaEl.textContent = prof.fileName || rawPath.split('/').pop() || 'profile.jpg';
             }
-            if (resetBtn) {
-                resetBtn.style.display = prof.isCustom ? 'inline-flex' : 'none';
+
+            // Render Profile Photos Card Library
+            const listEl = document.getElementById('profilePhotosList');
+            const countBadge = document.getElementById('profilePhotosCountBadge');
+            if (!listEl) return;
+
+            let photos = (PORTFOLIO_DATA && Array.isArray(PORTFOLIO_DATA.profilePhotos)) ? PORTFOLIO_DATA.profilePhotos : [];
+            if (photos.length === 0) {
+                photos = [];
+                if (prof.isCustom && prof.imagePath) {
+                    photos.push({
+                        id: 'photo_active_custom',
+                        title: prof.fileName || 'Custom Profile Photo',
+                        imagePath: prof.imagePath,
+                        fileName: prof.fileName || 'profile.webp',
+                        fileSize: prof.fileSize || '',
+                        uploadedAt: 'Current',
+                        updatedAt: prof.updatedAt || Date.now(),
+                        isActive: true,
+                        isDefault: false
+                    });
+                }
+                photos.push({
+                    id: 'photo_default',
+                    title: 'Original Profile Photo',
+                    imagePath: 'assets/images/profile.jpg',
+                    fileName: 'profile.jpg',
+                    fileSize: '',
+                    uploadedAt: 'Built-in',
+                    updatedAt: 0,
+                    isActive: (photos.length === 0),
+                    isDefault: true
+                });
             }
+
+            if (countBadge) {
+                countBadge.textContent = `${photos.length} Photo${photos.length === 1 ? '' : 's'} Saved`;
+            }
+
+            listEl.innerHTML = '';
+            photos.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'admin-item-card';
+                card.style.padding = '1.25rem';
+                card.style.display = 'flex';
+                card.style.flexDirection = 'column';
+                card.style.justifyContent = 'space-between';
+                card.style.gap = '1rem';
+                card.style.background = 'var(--bg-card)';
+                card.style.border = p.isActive ? '1.5px solid rgba(16, 185, 129, 0.45)' : 'var(--border-card)';
+                card.style.borderRadius = '14px';
+                card.style.boxShadow = p.isActive ? '0 10px 25px rgba(16, 185, 129, 0.12)' : 'var(--shadow-sm)';
+
+                const cleanImg = (p.imagePath || 'assets/images/profile.jpg').replace(/^\/+/, '');
+                const imgViewUrl = '/' + cleanImg + (p.updatedAt ? `?t=${p.updatedAt}` : '');
+
+                card.innerHTML = `
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <div class="admin-photo-card-thumb ${p.isActive ? 'is-live' : ''}">
+                            <img src="${escapeHtml(imgViewUrl)}" alt="${escapeHtml(p.title || 'Profile Photo')}" onerror="this.src='assets/images/profile.jpg'" />
+                        </div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 4px;">
+                                <span class="tech-chip" style="${p.isActive ? 'color: #10B981; border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.1);' : 'color: var(--text-muted); border-color: rgba(255, 255, 255, 0.15);'}">
+                                    ${p.isActive ? '● Active Live' : '○ Standby'}
+                                </span>
+                                <span style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(p.fileSize || (p.isDefault ? 'Default' : 'IMG'))}</span>
+                            </div>
+                            <h4 class="admin-card-title" style="margin: 0; font-size: 0.98rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(p.title || p.fileName || 'Profile Photo')}">
+                                ${escapeHtml(p.title || p.fileName || 'Profile Photo')}
+                            </h4>
+                            <span style="font-family: var(--font-mono); font-size: 0.73rem; color: var(--color-cyan, #00F2FE); display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                /${escapeHtml(cleanImg)}
+                            </span>
+                            <span style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); display: block; margin-top: 2px;">
+                                Uploaded: ${escapeHtml(p.uploadedAt || 'Current')}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div style="padding-top: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.65rem;">
+                        <div style="display: flex; align-items: center; justify-content: flex-start;">
+                            ${!p.isActive ? `
+                                <button type="button" onclick="activateProfilePhoto('${escapeJs(p.id)}')" class="btn-3d btn-3d-activate" title="Set this photo live on your portfolio" style="padding: 0.35rem 0.7rem; font-size: 0.74rem;">
+                                    <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                    </svg>
+                                    <span>Set Active</span>
+                                </button>
+                            ` : `
+                                <div style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.65rem; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 999px;">
+                                    <span style="font-family: var(--font-mono); font-size: 0.73rem; color: #10B981; font-weight: 700;">✓ Live on Site</span>
+                                </div>
+                            `}
+                        </div>
+
+                        <div class="admin-card-footer ${p.isDefault ? '' : 'admin-card-actions-3'}" style="border-top: none; padding-top: 0; margin-top: 0;">
+                            <a href="${escapeHtml(imgViewUrl)}" target="_blank" rel="noopener noreferrer" class="btn-3d btn-3d-view" title="View Full Size Photo">
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <span>View</span>
+                            </a>
+                            ${!p.isDefault ? `
+                                <button type="button" onclick="deleteProfilePhoto('${escapeJs(p.id)}')" class="btn-3d btn-3d-delete" title="Delete Photo">
+                                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                        <polyline points="3 6 5 6 21 6"></polyline>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                        <line x1="10" y1="11" x2="10" y2="17"></line>
+                                        <line x1="14" y1="11" x2="14" y2="17"></line>
+                                    </svg>
+                                    <span>Delete</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
         }
 
         const profilePhotoInput = document.getElementById('profilePhotoInput');
@@ -453,8 +569,12 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
                 const notice = document.getElementById('profilePhotoNotice');
                 const previewImg = document.getElementById('adminProfilePreviewImg');
                 const metaEl = document.getElementById('adminProfileMetaText');
+                const titleInput = document.getElementById('profilePhotoTitle');
                 if (!rawFile) return;
 
+                if (titleInput && !titleInput.value.trim()) {
+                    titleInput.value = rawFile.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+                }
                 if (notice) notice.textContent = 'Optimizing photo...';
                 const compressed = await compressImageFileToWebP(rawFile, 900, 900, 0.88);
                 profileSelectedFile = compressed;
@@ -467,7 +587,7 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
                 const viewBtn = document.getElementById('profileViewBtn');
                 if (viewBtn) viewBtn.href = profilePreviewObjUrl;
                 if (metaEl) metaEl.textContent = `${compressed.name} (${formatFileSize(compressed.size)})`;
-                if (notice) notice.textContent = `Ready to save (${formatFileSize(compressed.size)})`;
+                if (notice) notice.textContent = `Ready to upload (${formatFileSize(compressed.size)})`;
             });
         }
 
@@ -479,13 +599,19 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
                     showNotify('Please select an image file first!', false);
                     return;
                 }
+                const titleInput = document.getElementById('profilePhotoTitle');
+                const activeCheck = document.getElementById('profilePhotoIsActive');
                 const form = new FormData();
                 form.append('photo', profileSelectedFile);
-                const submitBtn = document.getElementById('profileSubmitBtn');
+                if (titleInput && titleInput.value.trim()) {
+                    form.append('title', titleInput.value.trim());
+                }
+                form.append('isActive', (!activeCheck || activeCheck.checked) ? 'true' : 'false');
 
+                const submitBtn = document.getElementById('profileSubmitBtn');
                 const d = await uploadWithLiquidProgress('/api/admin/profile-photo', form, submitBtn, {
                     startTitle: 'Uploading Profile Photo...',
-                    doneTitle: 'Profile Photo Updated!'
+                    doneTitle: 'Profile Photo Saved!'
                 });
 
                 if (d && d.success) {
@@ -495,15 +621,15 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
                         profilePreviewObjUrl = null;
                     }
                     if (profilePhotoInput) profilePhotoInput.value = '';
+                    if (titleInput) titleInput.value = '';
                     const notice = document.getElementById('profilePhotoNotice');
                     if (notice) notice.textContent = '';
 
-                    if (d.profile) {
-                        PORTFOLIO_DATA.profile = d.profile;
-                        window.PORTFOLIO_DATA = PORTFOLIO_DATA;
-                    }
+                    if (d.profile) PORTFOLIO_DATA.profile = d.profile;
+                    if (Array.isArray(d.profilePhotos)) PORTFOLIO_DATA.profilePhotos = d.profilePhotos;
+                    window.PORTFOLIO_DATA = PORTFOLIO_DATA;
                     renderProfilePhoto();
-                    showNotify('Profile photo updated across portfolio!');
+                    showNotify('Profile photo saved as a card in your library!');
                     loadData();
                 } else {
                     showNotify((d && (d.message || d.error)) || 'Failed to upload profile photo', false);
@@ -511,29 +637,53 @@ let PORTFOLIO_DATA = { profile: {}, projects: [], certificates: [], resume: {}, 
             });
         }
 
-        async function resetProfilePhoto() {
-            if (!confirm('Restore original default profile photo?')) return;
+        async function activateProfilePhoto(id) {
             try {
-                const res = await fetch('/api/admin/profile-photo', { method: 'DELETE' });
+                const res = await fetch('/api/admin/profile-photo/' + encodeURIComponent(id) + '/activate', { method: 'POST' });
                 const d = await res.json();
                 if (d.success) {
-                    profileSelectedFile = null;
-                    if (profilePhotoInput) profilePhotoInput.value = '';
-                    const notice = document.getElementById('profilePhotoNotice');
-                    if (notice) notice.textContent = '';
-                    PORTFOLIO_DATA.profile = d.profile || { imagePath: 'assets/images/profile.jpg', isCustom: false };
+                    if (d.profile) PORTFOLIO_DATA.profile = d.profile;
+                    if (Array.isArray(d.profilePhotos)) PORTFOLIO_DATA.profilePhotos = d.profilePhotos;
                     window.PORTFOLIO_DATA = PORTFOLIO_DATA;
                     renderProfilePhoto();
-                    showNotify('Default profile photo restored!');
+                    showNotify(d.message || 'Live profile photo switched!');
                     loadData();
                 } else {
-                    showNotify(d.message || d.error || 'Failed to restore photo', false);
+                    showNotify(d.message || d.error || 'Failed to activate photo', false);
                 }
             } catch (err) {
-                showNotify('Failed to restore default photo', false);
+                showNotify('Failed to switch live photo', false);
             }
         }
-        window.resetProfilePhoto = resetProfilePhoto;
+        window.activateProfilePhoto = activateProfilePhoto;
+
+        async function deleteProfilePhoto(id) {
+            if (!confirm('Delete this uploaded photo card permanently?')) return;
+            const prevPhotos = PORTFOLIO_DATA.profilePhotos || [];
+            PORTFOLIO_DATA.profilePhotos = prevPhotos.filter(p => p.id !== id);
+            renderProfilePhoto();
+            try {
+                const res = await fetch('/api/admin/profile-photo/' + encodeURIComponent(id), { method: 'DELETE' });
+                const d = await res.json();
+                if (d.success) {
+                    if (d.profile) PORTFOLIO_DATA.profile = d.profile;
+                    if (Array.isArray(d.profilePhotos)) PORTFOLIO_DATA.profilePhotos = d.profilePhotos;
+                    window.PORTFOLIO_DATA = PORTFOLIO_DATA;
+                    renderProfilePhoto();
+                    showNotify('Profile photo card deleted');
+                    loadData();
+                } else {
+                    PORTFOLIO_DATA.profilePhotos = prevPhotos;
+                    renderProfilePhoto();
+                    showNotify(d.message || d.error || 'Failed to delete photo', false);
+                }
+            } catch (err) {
+                PORTFOLIO_DATA.profilePhotos = prevPhotos;
+                renderProfilePhoto();
+                showNotify('Failed to delete photo', false);
+            }
+        }
+        window.deleteProfilePhoto = deleteProfilePhoto;
 
         // =========================================================================
         // Unified Brand Logos Library & 3D Smooth Theme Engine

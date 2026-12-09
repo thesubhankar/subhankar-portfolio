@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=43">
-    <link rel="stylesheet" href="admin.css?v=48">
+    <link rel="stylesheet" href="admin.css?v=49">
 </head>
 
 <body data-theme="dark">
@@ -251,30 +251,53 @@
                                 </div>
 
                                 <div class="admin-profile-controls">
-                                    <div class="form-group">
-                                        <label class="form-label" for="profilePhotoInput">Select New Photo (PNG, JPG, WEBP) *</label>
-                                        <input type="file" id="profilePhotoInput" class="form-input form-file-input" accept="image/png,image/jpeg,image/webp,image/jpg" />
-                                        <div id="profilePhotoNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;"></div>
+                                    <div class="admin-grid-2col">
+                                        <div class="form-group">
+                                            <label class="form-label" for="profilePhotoTitle">Photo Label</label>
+                                            <input type="text" id="profilePhotoTitle" class="form-input" placeholder="e.g. Formal Portrait" autocomplete="off" />
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label" for="profilePhotoInput">Select Photo (PNG, JPG, WEBP) *</label>
+                                            <input type="file" id="profilePhotoInput" class="form-input form-file-input" accept="image/png,image/jpeg,image/webp,image/jpg" />
+                                        </div>
                                     </div>
+                                    <div id="profilePhotoNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"></div>
 
-                                    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem;">
-                                        <button type="submit" id="profileSubmitBtn" class="btn btn-primary">
-                                            <span>💾 Upload &amp; Save Photo</span>
-                                        </button>
-                                        <a id="profileViewBtn" href="assets/images/profile.jpg" target="_blank" rel="noopener noreferrer" class="btn-3d btn-3d-view" title="View Uploaded Profile Photo" style="padding: 0.55rem 1.05rem; font-size: 0.84rem; gap: 0.4rem;">
-                                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                                <circle cx="12" cy="12" r="3"></circle>
-                                            </svg>
-                                            <span>View</span>
-                                        </a>
-                                        <button type="button" id="profileResetBtn" class="btn btn-outline" onclick="resetProfilePhoto()" style="display: none;">
-                                            <span>↺ Restore Default</span>
-                                        </button>
+                                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.85rem;">
+                                        <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-main);">
+                                            <input type="checkbox" id="profilePhotoIsActive" checked style="accent-color: #10B981; width: 16px; height: 16px;" />
+                                            <span>Set as Active Photo</span>
+                                        </label>
+
+                                        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                                            <button type="submit" id="profileSubmitBtn" class="btn btn-primary">
+                                                <span>💾 Upload &amp; Save Photo</span>
+                                            </button>
+                                            <a id="profileViewBtn" href="assets/images/profile.jpg" target="_blank" rel="noopener noreferrer" class="btn-3d btn-3d-view" title="View Uploaded Profile Photo" style="padding: 0.55rem 1.05rem; font-size: 0.84rem; gap: 0.4rem;">
+                                                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                                <span>View</span>
+                                            </a>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
                         </form>
+                    </div>
+                </div>
+
+                <!-- 2. Bottom Area: Uploaded Profile Photos Library (Each stays saved as its own card) -->
+                <div class="admin-panel-card" style="margin-top: 1.5rem;">
+                    <div class="admin-card-header">
+                        <h3 class="admin-card-title">🖼️ Uploaded Photos Library</h3>
+                        <span id="profilePhotosCountBadge" class="tech-chip" style="color: #10B981; border-color: rgba(16, 185, 129, 0.4);">Loading...</span>
+                    </div>
+                    <div class="cell-output-card">
+                        <div id="profilePhotosList" class="admin-cards-grid">
+                            <!-- Rendered dynamically: Each uploaded photo card has Set Active, View, Delete -->
+                        </div>
                     </div>
                 </div>
             </section>
@@ -998,6 +1021,6 @@
     <!-- ============================================================
          ADMIN SCRIPTS & LOGIC
          ============================================================ -->
-    <script src="admin.js?v=49"></script>
+    <script src="admin.js?v=50"></script>
 </body>
 </html>
