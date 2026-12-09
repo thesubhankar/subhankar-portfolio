@@ -38,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=43">
-    <link rel="stylesheet" href="admin.css?v=45">
+    <link rel="stylesheet" href="admin.css?v=46">
 </head>
 
 <body data-theme="dark">
@@ -236,59 +236,48 @@
                         <h3 class="admin-card-title">➕ Add / Edit Project</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="projectForm" class="admin-form-panel">
+                        <form id="projectForm" class="admin-form-panel" autocomplete="off">
                             <input type="hidden" id="projId" value="" />
                             
                             <div class="admin-grid-2col">
                                 <div class="form-group">
                                     <label class="form-label">Project Title *</label>
-                                    <input type="text" id="projTitle" class="form-input" placeholder="e.g. AI-Powered Medical Diagnostic Assistant" required />
+                                    <input type="text" id="projTitle" class="form-input" placeholder="Project title" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Category Badge * <span style="font-size:0.75rem; color:var(--text-muted);">(Free text or suggestion)</span></label>
-                                    <input type="text" id="projCategory" class="form-input" list="projCategorySuggestions" placeholder="e.g. DATA SCIENCE, MACHINE LEARNING, DEEP LEARNING, NLP, etc." required />
-                                    <datalist id="projCategorySuggestions">
-                                        <option value="DATA SCIENCE"></option>
-                                        <option value="MACHINE LEARNING"></option>
-                                        <option value="DEEP LEARNING"></option>
-                                        <option value="COMPUTER VISION"></option>
-                                        <option value="NLP & GENAI"></option>
-                                        <option value="DATA ANALYTICS"></option>
-                                        <option value="BIG DATA ENGINEERING"></option>
-                                        <option value="MLOPS & CLOUD"></option>
-                                        <option value="FULL STACK ML"></option>
-                                    </datalist>
+                                    <label class="form-label">Category *</label>
+                                    <input type="text" id="projCategory" class="form-input" placeholder="e.g. Data Science" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">Tech Stack (comma separated) * <span style="font-size:0.75rem; color:var(--text-muted);">(Auto-matches official logos)</span></label>
-                                    <input type="text" id="projSkills" class="form-input" placeholder="Python, PyTorch, OpenCV, Flask, Docker, SQL, Pandas" required />
+                                    <label class="form-label">Tech Stack *</label>
+                                    <input type="text" id="projSkills" class="form-input" placeholder="Python, Pandas, SQL..." autocomplete="off" required />
                                     <div id="projSkillsLivePills" class="admin-skills-live-pills"></div>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Project Images (Upload 3 to 5 images: PNG, JPG, WEBP) *</label>
+                                    <label class="form-label">Project Images *</label>
                                     <input type="file" id="projImages" class="form-input form-file-input" multiple accept="image/*" />
-                                    <div id="projImagesNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Upload 3–5 carousel images. You can select multiple at once:</div>
+                                    <div id="projImagesNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"></div>
                                     <div id="projImagesPreviewRow" class="admin-images-preview-row admin-preview-cards-container"></div>
                                 </div>
                             </div>
 
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">GitHub Repository URL</label>
-                                    <input type="url" id="projCode" class="form-input" placeholder="https://github.com/thesubhankar/..." />
+                                    <label class="form-label">GitHub URL</label>
+                                    <input type="url" id="projCode" class="form-input" placeholder="https://github.com/..." autocomplete="off" />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Live Demo / Streamlit URL</label>
-                                    <input type="url" id="projDemo" class="form-input" placeholder="https://...streamlit.app" />
+                                    <label class="form-label">Live Demo URL</label>
+                                    <input type="url" id="projDemo" class="form-input" placeholder="https://..." autocomplete="off" />
                                 </div>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">Project Description *</label>
-                                <textarea id="projDesc" class="form-textarea" rows="3" placeholder="Explain the project scope, technical algorithms, datasets used, and key impact metrics..." required></textarea>
+                                <label class="form-label">Description *</label>
+                                <textarea id="projDesc" class="form-textarea" rows="3" placeholder="Project summary..." autocomplete="off" required></textarea>
                             </div>
 
                             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
@@ -330,43 +319,33 @@
                         <h3 class="admin-card-title">➕ Add / Edit Certificate</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="certForm" class="admin-form-panel">
+                        <form id="certForm" class="admin-form-panel" autocomplete="off">
                             <input type="hidden" id="certId" value="" />
 
                             <div class="admin-grid-2col">
                                 <div class="form-group">
                                     <label class="form-label">Certificate Title *</label>
-                                    <input type="text" id="certTitle" class="form-input" placeholder="e.g. Deep Learning Specialization" required />
+                                    <input type="text" id="certTitle" class="form-input" placeholder="Certificate title" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Issuing Organization *</label>
-                                    <input type="text" id="certIssuer" class="form-input" placeholder="e.g. DeepLearning.AI / Coursera / IBM" required />
+                                    <label class="form-label">Organization *</label>
+                                    <input type="text" id="certIssuer" class="form-input" placeholder="e.g. Coursera, IBM" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">Issue Year / Date *</label>
-                                    <input type="text" id="certDate" class="form-input" placeholder="e.g. 2024" required />
+                                    <label class="form-label">Year / Date *</label>
+                                    <input type="text" id="certDate" class="form-input" placeholder="e.g. 2026" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Category * <span style="font-size:0.75rem; color:var(--text-muted);">(Type freely or pick)</span></label>
-                                    <input type="text" id="certCategory" class="form-input" list="certCategorySuggestions" placeholder="e.g. Data Science, Machine Learning, Deep Learning, Cloud, etc." required />
-                                    <datalist id="certCategorySuggestions">
-                                        <option value="Data Science"></option>
-                                        <option value="Machine Learning"></option>
-                                        <option value="Deep Learning & AI"></option>
-                                        <option value="Data Analytics"></option>
-                                        <option value="Python & Cloud"></option>
-                                        <option value="Big Data Engineering"></option>
-                                    </datalist>
+                                    <label class="form-label">Category *</label>
+                                    <input type="text" id="certCategory" class="form-input" placeholder="e.g. Machine Learning" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">
-                                    Certificate Document / Badge (PDF, Images, Word Docs) *
-                                </label>
+                                <label class="form-label">Certificate File *</label>
                                 <div class="admin-upload-split">
                                     <div class="admin-upload-box">
                                         <label for="certFile" class="admin-compact-dropzone">
@@ -379,13 +358,11 @@
                                                 </svg>
                                             </div>
                                             <div class="dropzone-text">
-                                                <span class="dropzone-title">Click to Upload Document</span>
-                                                <span class="dropzone-subtitle">PDF, Images (PNG, JPG), Word Docs</span>
+                                                <span class="dropzone-title">Upload Document</span>
+                                                <span class="dropzone-subtitle">PDF, Image, DOC</span>
                                             </div>
                                         </label>
-                                        <div id="certFileNotice" class="admin-upload-notice">
-                                            Upload certificate as PDF, Image, or Word Document.
-                                        </div>
+                                        <div id="certFileNotice" class="admin-upload-notice"></div>
                                     </div>
                                     <div class="admin-upload-preview-area">
                                         <div id="certFilePreviewRow" class="admin-single-preview-wrap"></div>
@@ -394,8 +371,8 @@
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">Skills / Description</label>
-                                <textarea id="certDesc" class="form-textarea" rows="2" placeholder="Neural Networks, CNNs, Transformers, Hyperparameter Tuning..."></textarea>
+                                <label class="form-label">Description</label>
+                                <textarea id="certDesc" class="form-textarea" rows="2" placeholder="Skills or details..." autocomplete="off"></textarea>
                             </div>
 
                             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
@@ -425,14 +402,14 @@
                 <!-- More Certificates Google Drive Folder URL Card -->
                 <div class="admin-panel-card" style="margin-top: 1.25rem;">
                     <div class="admin-card-header">
-                        <h3 class="admin-card-title">📁 More Certificates Google Drive Folder Link</h3>
+                        <h3 class="admin-card-title">📁 Certificates Folder</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="moreCertsFolderForm" class="admin-form-panel">
+                        <form id="moreCertsFolderForm" class="admin-form-panel" autocomplete="off">
                             <div class="form-group">
-                                <label class="form-label">Google Drive Folder URL (Used for "View All Verified Certificates & Folders" button)</label>
+                                <label class="form-label">Drive Folder URL</label>
                                 <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-                                    <input type="url" id="moreCertsFolderUrl" class="form-input" style="flex: 1 1 200px; min-width: 0;" placeholder="https://drive.google.com/drive/folders/..." />
+                                    <input type="url" id="moreCertsFolderUrl" class="form-input" style="flex: 1 1 200px; min-width: 0;" placeholder="https://drive.google.com/..." autocomplete="off" />
                                     <a id="moreCertsDrivePreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="display: none; padding: 0.45rem 0.8rem; font-size: 0.78rem; white-space: nowrap;">
                                         <span>Open Folder ↗</span>
                                     </a>
@@ -460,28 +437,26 @@
                         <h3 class="admin-card-title">➕ Add Skill &amp; Match Vector Logo</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="skillForm" class="admin-form-panel">
+                        <form id="skillForm" class="admin-form-panel" autocomplete="off">
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">Target Skill Category * <span style="font-size:0.75rem; color:var(--text-muted);">(Type any custom category or pick)</span></label>
-                                    <input type="text" id="skillCategory" class="form-input" list="skillCategoriesDatalist" placeholder="Type category name..." required />
-                                    <datalist id="skillCategoriesDatalist"></datalist>
+                                    <label class="form-label">Category *</label>
+                                    <input type="text" id="skillCategory" class="form-input" placeholder="e.g. Deep Learning" autocomplete="off" required />
                                 </div>
 
                                 <div class="form-group">
-                                    <label class="form-label">Skill / Technology Name *</label>
-                                    <input type="text" id="skillName" class="form-input" placeholder="e.g. PyTorch, Mathematics, Spark, Docker, FastAPI" required />
+                                    <label class="form-label">Skill Name *</label>
+                                    <input type="text" id="skillName" class="form-input" placeholder="e.g. PyTorch, Docker" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <!-- Category Proficiency / Percentage Selector -->
-                            <div class="form-group" style="margin-top: 0.85rem; padding: 0.85rem 1rem; border-radius: 12px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.18);">
+                            <div class="form-group skill-pct-box" style="margin-top: 0.85rem; padding: 0.85rem 1rem; border-radius: 12px; background: rgba(0, 242, 254, 0.04); border: 1px solid rgba(0, 242, 254, 0.18);">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
-                                    <label class="form-label" style="margin-bottom: 0; font-size: 0.82rem; color: var(--text-normal, #e2e8f0); display: flex; align-items: center; gap: 6px;">
-                                        <span>📊 Category Proficiency / Level (%):</span>
-                                        <span style="font-size: 0.72rem; color: var(--text-muted);">(Applies to category badge)</span>
+                                    <label class="form-label" style="margin-bottom: 0; font-size: 0.82rem; display: flex; align-items: center; gap: 6px;">
+                                        <span>📊 Proficiency (%)</span>
                                     </label>
-                                    <span id="newSkillPctDisplay" style="font-family: var(--font-mono); font-size: 0.95rem; font-weight: 800; color: #00F2FE; background: rgba(0, 242, 254, 0.12); padding: 3px 12px; border-radius: 8px; border: 1px solid rgba(0, 242, 254, 0.35); text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);">90%</span>
+                                    <span id="newSkillPctDisplay" style="font-family: var(--font-mono); font-size: 0.95rem; font-weight: 800; color: #00F2FE; background: rgba(0, 242, 254, 0.12); padding: 3px 12px; border-radius: 8px; border: 1px solid rgba(0, 242, 254, 0.35);">90%</span>
                                 </div>
                                 <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 0.6rem;">
                                     <input type="range" id="newSkillPctSlider" min="50" max="100" step="1" value="90" oninput="onNewSkillPctSliderChange(this.value)" style="flex: 1; accent-color: #00F2FE; cursor: pointer; height: 6px; border-radius: 4px;" />
@@ -489,7 +464,7 @@
                                 </div>
                                 <!-- Quick Preset Chips -->
                                 <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
-                                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); margin-right: 4px;">Quick Presets:</span>
+                                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); margin-right: 4px;">Presets:</span>
                                     <button type="button" class="pct-preset-chip" onclick="setNewSkillPctPreset(75)">75%</button>
                                     <button type="button" class="pct-preset-chip" onclick="setNewSkillPctPreset(80)">80%</button>
                                     <button type="button" class="pct-preset-chip" onclick="setNewSkillPctPreset(85)">85%</button>
@@ -511,10 +486,7 @@
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 2px;">
                                     <span id="skillMatchLabel" style="font-family: var(--font-mono); font-size: 0.8rem; color: #00F2FE; font-weight: 700;">
-                                        Type a skill name to test SVG auto-match...
-                                    </span>
-                                    <span style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono);">
-                                        Supports Python, Mathematics, Calculus, Spark, Kafka, PyTorch, TF, Docker, AWS, SQL, Power BI, and 60+ official logos.
+                                        Logo Preview
                                     </span>
                                 </div>
                             </div>
@@ -555,43 +527,37 @@
                         <h3 class="admin-card-title">➕ Add / Edit Academic Milestone</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="eduForm" class="admin-form-panel">
+                        <form id="eduForm" class="admin-form-panel" autocomplete="off">
                             <input type="hidden" id="eduId" value="" />
                             
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">Degree / Academic Milestone *</label>
-                                    <input type="text" id="eduDegree" class="form-input" placeholder="e.g. B.Tech in Computer Science & Engineering" required />
+                                    <label class="form-label">Degree *</label>
+                                    <input type="text" id="eduDegree" class="form-input" placeholder="e.g. B.Tech CSE" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Institution / College / School *</label>
-                                    <input type="text" id="eduInstitution" class="form-input" placeholder="e.g. KMBB College of Engineering and Technology" required />
+                                    <label class="form-label">Institution *</label>
+                                    <input type="text" id="eduInstitution" class="form-input" placeholder="College / School" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <div class="admin-grid-3col">
                                 <div class="form-group">
-                                    <label class="form-label">Timeline / Years *</label>
-                                    <input type="text" id="eduTimeline" class="form-input" placeholder="e.g. 2023 - 2027" required />
+                                    <label class="form-label">Years *</label>
+                                    <input type="text" id="eduTimeline" class="form-input" placeholder="e.g. 2023 - 2027" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">Status *</label>
-                                    <input type="text" id="eduStatus" class="form-input" list="eduStatusList" placeholder="In Progress or Completed" required />
-                                    <datalist id="eduStatusList">
-                                        <option value="In Progress"></option>
-                                        <option value="Completed"></option>
-                                    </datalist>
+                                    <input type="text" id="eduStatus" class="form-input" placeholder="In Progress / Completed" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Grade / Aggregate</label>
-                                    <input type="text" id="eduGrade" class="form-input" placeholder="e.g. Current CGPA: 8.5/10 or First Class" />
+                                    <label class="form-label">Grade</label>
+                                    <input type="text" id="eduGrade" class="form-input" placeholder="e.g. 8.5 CGPA" autocomplete="off" />
                                 </div>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">
-                                    Academic Documents (Min 1, Max 5: PDF, Images, DOC) *
-                                </label>
+                                <label class="form-label">Documents (1–5) *</label>
                                 <div class="admin-upload-split">
                                     <div class="admin-upload-box">
                                         <label for="eduDocuments" class="admin-compact-dropzone">
@@ -605,13 +571,11 @@
                                                 </svg>
                                             </div>
                                             <div class="dropzone-text">
-                                                <span class="dropzone-title">Click to Upload Documents</span>
-                                                <span class="dropzone-subtitle">Select 1 to 5 files (PDF, Images, DOC)</span>
+                                                <span class="dropzone-title">Upload Files</span>
+                                                <span class="dropzone-subtitle">PDF, Image, DOC</span>
                                             </div>
                                         </label>
-                                        <div id="eduDocsNotice" class="admin-upload-notice">
-                                            Select 1 to 5 academic documents (marksheets, degrees, certificates).
-                                        </div>
+                                        <div id="eduDocsNotice" class="admin-upload-notice"></div>
                                     </div>
                                     <div class="admin-upload-preview-area">
                                         <div id="eduDocsPreviewRow" class="admin-images-preview-row admin-preview-cards-container"></div>
@@ -620,8 +584,8 @@
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">Milestone Details & Coursework *</label>
-                                <textarea id="eduDetails" class="form-textarea" rows="3" placeholder="Major coursework, university affiliation, key academic achievements..." required></textarea>
+                                <label class="form-label">Details *</label>
+                                <textarea id="eduDetails" class="form-textarea" rows="3" placeholder="Coursework &amp; details..." autocomplete="off" required></textarea>
                             </div>
 
                             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
@@ -663,52 +627,49 @@
                         <h3 class="admin-card-title" id="expFormTitle">➕ Add / Edit Professional Role</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="expForm" class="admin-form-panel">
+                        <form id="expForm" class="admin-form-panel" autocomplete="off">
                             <input type="hidden" id="expId" value="" />
                             
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label">Role Title / Designation *</label>
-                                    <input type="text" id="expRole" class="form-input" placeholder="e.g. Data Science Intern or Senior ML Engineer" required />
+                                    <label class="form-label">Role Title *</label>
+                                    <input type="text" id="expRole" class="form-input" placeholder="e.g. Data Science Intern" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Company / Client / Organization *</label>
-                                    <input type="text" id="expCompany" class="form-input" placeholder="e.g. Tech Solutions Inc. (Remote)" required />
+                                    <label class="form-label">Company *</label>
+                                    <input type="text" id="expCompany" class="form-input" placeholder="Company name" autocomplete="off" required />
                                 </div>
                             </div>
 
                             <div class="admin-grid-3col">
                                 <div class="form-group">
-                                    <label class="form-label">Duration / Timeline *</label>
-                                    <input type="text" id="expDuration" class="form-input" placeholder="e.g. Dec 2024 - Mar 2025 or 2023 - Present" required />
+                                    <label class="form-label">Duration *</label>
+                                    <input type="text" id="expDuration" class="form-input" placeholder="e.g. Jan 2025 - Present" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">3D Emblem Icon</label>
+                                    <label class="form-label">Icon</label>
                                     <select id="expIcon" class="form-input">
-                                        <option value="briefcase">💼 Briefcase (Work / Corporate)</option>
-                                        <option value="chart">📊 Analytics Chart (Analysis / BI)</option>
-                                        <option value="rocket">🚀 Rocket (AI / Innovation / Startup)</option>
-                                        <option value="code">💻 Code / Terminal (Software / Dev)</option>
+                                        <option value="briefcase">💼 Briefcase</option>
+                                        <option value="chart">📊 Chart</option>
+                                        <option value="rocket">🚀 Rocket</option>
+                                        <option value="code">💻 Code</option>
                                     </select>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">Color Theme</label>
+                                    <label class="form-label">Theme</label>
                                     <select id="expColor" class="form-input">
-                                        <option value="cyan">Cyan (Cyber Neon)</option>
-                                        <option value="blue">Blue (Electric)</option>
-                                        <option value="purple">Purple (Deep AI)</option>
-                                        <option value="orange">Orange (Sunset)</option>
-                                        <option value="green">Green (Emerald)</option>
+                                        <option value="cyan">Cyan</option>
+                                        <option value="blue">Blue</option>
+                                        <option value="purple">Purple</option>
+                                        <option value="orange">Orange</option>
+                                        <option value="green">Green</option>
                                     </select>
                                 </div>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">Key Responsibilities &amp; Impact (One bullet per line) *</label>
-                                <textarea id="expBullets" class="form-textarea" rows="4" placeholder="• Built automated ETL pipelines parsing JSON web-traffic datasets&#10;• Reduced processing anomalies by 18% implementing rigorous Pandas validation&#10;• Automated reports dashboarding KPIs weekly for project stakeholder viewings" required></textarea>
-                                <span style="font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); margin-top: 4px; display: block;">
-                                    💡 Tip: Each line will automatically become an impactful bullet point in the live portfolio.
-                                </span>
+                                <label class="form-label">Responsibilities *</label>
+                                <textarea id="expBullets" class="form-textarea" rows="4" placeholder="One point per line..." autocomplete="off" required></textarea>
                             </div>
 
                             <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem;">
@@ -747,22 +708,21 @@
                 <!-- 1. Top Card: Upload & Add Resume Form -->
                 <div class="admin-panel-card">
                     <div class="admin-card-header">
-                        <h3 class="admin-card-title" id="resumeFormTitle">🚀 Upload New Resume PDF</h3>
-                        <span class="tech-chip" style="color: #00F2FE; border-color: rgba(0, 242, 254, 0.4);">● Multi-Resume Library</span>
+                        <h3 class="admin-card-title" id="resumeFormTitle">🚀 Upload Resume PDF</h3>
                     </div>
                     <div class="cell-output-card">
-                        <form id="resumeForm" class="admin-form-panel">
+                        <form id="resumeForm" class="admin-form-panel" autocomplete="off">
                             <input type="hidden" id="resumeId" value="" />
                             
                             <div class="admin-grid-2col">
                                 <div class="form-group">
-                                    <label class="form-label" for="resumeTitle">Resume Label / Title *</label>
-                                    <input type="text" id="resumeTitle" class="form-input" placeholder="e.g. Subhankar Giri — Data Scientist &amp; AI/ML Resume" required />
+                                    <label class="form-label" for="resumeTitle">Resume Title *</label>
+                                    <input type="text" id="resumeTitle" class="form-input" placeholder="e.g. Data Science Resume" autocomplete="off" required />
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label" for="resumePdf">Select PDF File (<span id="resumeFileReqText">Required *</span>)</label>
+                                    <label class="form-label" for="resumePdf">PDF File (<span id="resumeFileReqText">Required *</span>)</label>
                                     <input type="file" id="resumePdf" class="form-input form-file-input" accept="application/pdf" />
-                                    <div id="resumePdfNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Upload any ATS-compliant PDF resume file.</div>
+                                    <div id="resumePdfNotice" style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"></div>
                                     <div id="resumePdfPreviewRow" class="admin-single-preview-wrap"></div>
                                 </div>
                             </div>
@@ -770,7 +730,7 @@
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; flex-wrap: wrap; gap: 1rem;">
                                 <label style="display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; font-family: var(--font-mono); font-size: 0.82rem; color: var(--text-main);">
                                     <input type="checkbox" id="resumeIsActive" checked style="accent-color: #10B981; width: 16px; height: 16px;" />
-                                    <span>Set as Active Portfolio Live Resume</span>
+                                    <span>Set as Active Resume</span>
                                 </label>
 
                                 <div style="display: flex; gap: 0.75rem;">
@@ -953,6 +913,6 @@
     <!-- ============================================================
          ADMIN SCRIPTS & LOGIC
          ============================================================ -->
-    <script src="admin.js?v=44"></script>
+    <script src="admin.js?v=45"></script>
 </body>
 </html>

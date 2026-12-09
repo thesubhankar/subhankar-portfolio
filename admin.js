@@ -664,19 +664,18 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
 
             if (projImagesNotice) {
                 if (totalCount === 0) {
-                    projImagesNotice.textContent = 'Upload 3-5 images for carousel. You can select multiple images at once (Ctrl/Shift) or pick them one-by-one:';
-                    projImagesNotice.style.color = 'var(--text-muted)';
+                    projImagesNotice.textContent = '';
                 } else {
                     const hasNew = projectSlideItems.some(i => i.type === 'new');
                     const hasExisting = projectSlideItems.some(i => i.type === 'existing');
                     if (hasNew && hasExisting) {
-                        projImagesNotice.innerHTML = `✨ <strong>#1 is Primary Thumbnail</strong>. New upload placed at #1 while all previous slides are preserved! Use ◀ / ▶ to change order. (${totalCount} total)`;
+                        projImagesNotice.innerHTML = `✨ <strong>#1 Primary</strong> (${totalCount} images)`;
                         projImagesNotice.style.color = '#10B981';
                     } else if (totalCount < 3) {
-                        projImagesNotice.innerHTML = `⚠️ ${totalCount} image(s) ready (3 to 5 recommended). Click 'Choose Files' to add more. Slide #1 will be the primary thumbnail.`;
+                        projImagesNotice.innerHTML = `⚠️ ${totalCount} image(s) (3–5 recommended)`;
                         projImagesNotice.style.color = '#F59E0B';
                     } else {
-                        projImagesNotice.innerHTML = `✓ ${totalCount} images ready for carousel. Slide #1 is the primary thumbnail shown on the website.`;
+                        projImagesNotice.innerHTML = `✓ ${totalCount} images ready (#1 Primary)`;
                         projImagesNotice.style.color = '#10B981';
                     }
                 }
@@ -1092,8 +1091,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                         </svg>
                     </div>
                     <div class="placeholder-info">
-                        <span class="placeholder-title">No document uploaded yet</span>
-                        <span class="placeholder-desc">Uploaded PDF or certificate badge preview will show here</span>
+                        <span class="placeholder-title">No file selected</span>
                     </div>
                 `;
                 certFilePreviewRow.appendChild(placeholder);
@@ -1550,22 +1548,10 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             if (!list) return;
             list.innerHTML = '';
 
-            const datalist = document.getElementById('skillCategoriesDatalist');
-            if (datalist) {
-                datalist.innerHTML = '';
-            }
-
             const skills = PORTFOLIO_DATA.skills || [];
             skills.forEach((cat, catIdx) => {
                 const catName = cat.category || 'Custom Skills';
                 const catBrandSvg = getCategoryBrandSvg(catName);
-                
-                // Add to datalist
-                if (datalist) {
-                    const opt = document.createElement('option');
-                    opt.value = catName;
-                    datalist.appendChild(opt);
-                }
 
                 const box = document.createElement('div');
 
@@ -1784,20 +1770,20 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             skillNameInput.addEventListener('input', () => {
                 const val = skillNameInput.value.trim();
                 if (!val) {
-                    skillLogoPreview.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#00F2FE" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>';
-                    skillMatchLabel.innerText = 'Type a skill name to test SVG auto-match...';
-                    skillMatchLabel.style.color = 'var(--color-cyan, #00F2FE)';
+                    skillLogoPreview.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>';
+                    skillMatchLabel.innerText = 'Logo Preview';
+                    skillMatchLabel.style.color = '';
                     return;
                 }
 
                 const svg = getSkillLogoHtml(val);
                 skillLogoPreview.innerHTML = svg;
                 if (!svg.includes('rect x="4" y="4" width="16" height="16"')) {
-                    skillMatchLabel.innerText = `Official Vector SVG Matched for "${val}"!`;
+                    skillMatchLabel.innerText = `Matched: ${val}`;
                     skillMatchLabel.style.color = '#10B981';
                 } else {
-                    skillMatchLabel.innerText = `Custom Tech Pill (No official SVG for "${val}")`;
-                    skillMatchLabel.style.color = 'var(--color-cyan, #00F2FE)';
+                    skillMatchLabel.innerText = `Custom: ${val}`;
+                    skillMatchLabel.style.color = '';
                 }
             });
         }
@@ -1951,13 +1937,12 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             const count = eduDocItems.length;
             if (notice) {
                 if (count === 0) {
-                    notice.innerHTML = '⚠️ Please select at least 1 document (Max 5 documents allowed).';
-                    notice.style.color = '#F59E0B';
+                    notice.innerHTML = '';
                 } else if (count > 5) {
-                    notice.innerHTML = `⚠️ <strong>${count} documents selected!</strong> Maximum 5 documents allowed. Please remove ${count - 5} document(s).`;
+                    notice.innerHTML = `⚠️ <strong>${count} files</strong> (max 5)`;
                     notice.style.color = '#EF4444';
                 } else {
-                    notice.innerHTML = `✓ <strong>${count} document(s) ready</strong> (Max 5 allowed). Document #1 is the primary download file.`;
+                    notice.innerHTML = `✓ <strong>${count} file(s) ready</strong> (#1 Primary)`;
                     notice.style.color = '#10B981';
                 }
             }
@@ -1973,8 +1958,7 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                         </svg>
                     </div>
                     <div class="placeholder-info">
-                        <span class="placeholder-title">No academic documents uploaded yet</span>
-                        <span class="placeholder-desc">Upload 1 to 5 documents (marksheets, degrees, PDFs). Previews will appear here.</span>
+                        <span class="placeholder-title">No files selected</span>
                     </div>
                 `;
                 previewRow.appendChild(placeholder);

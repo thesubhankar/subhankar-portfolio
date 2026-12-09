@@ -329,7 +329,7 @@
             font-size: 0.76rem;
             font-weight: 600;
             font-family: var(--font-mono);
-            color: var(--text-normal, #f1f5f9);
+            color: var(--text-main, #f1f5f9);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -516,7 +516,7 @@
             font-size: 0.85rem;
             font-weight: 700;
             font-family: var(--font-mono);
-            color: var(--text-normal, #f1f5f9);
+            color: var(--text-main, #f1f5f9);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -820,13 +820,47 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 3px 8px;
-            font-size: 0.72rem;
+            padding: 4px 10px;
+            font-size: 0.74rem;
+            font-weight: 600;
             font-family: var(--font-mono);
-            background: rgba(0, 242, 254, 0.08);
-            border: 1px solid rgba(0, 242, 254, 0.3);
+            background: rgba(0, 242, 254, 0.12);
+            border: 1px solid rgba(0, 242, 254, 0.35);
             border-radius: 14px;
-            color: var(--text-normal, #e2e8f0);
+            color: var(--text-main, #F8FAFC);
+        }
+
+        [data-theme="light"] .admin-skill-pill-tag {
+            background: #F0F9FF !important;
+            border: 1px solid rgba(0, 123, 167, 0.45) !important;
+            color: #0F172A !important;
+            box-shadow: 0 1px 4px rgba(0, 123, 167, 0.1);
+        }
+
+        [data-theme="light"] .admin-skill-pill-tag span {
+            color: #0F172A !important;
+        }
+
+        [data-theme="light"] .skill-live-matcher {
+            background: #F8FAFC;
+            border-color: rgba(0, 123, 167, 0.38);
+        }
+
+        [data-theme="light"] .skill-pct-box {
+            background: rgba(0, 123, 167, 0.05) !important;
+            border-color: rgba(0, 123, 167, 0.22) !important;
+        }
+
+        [data-theme="light"] #skillMatchLabel,
+        [data-theme="light"] #newSkillPctDisplay,
+        [data-theme="light"] #skillCategoryPercentage {
+            color: #007BA7 !important;
+            text-shadow: none !important;
+        }
+
+        [data-theme="light"] #newSkillPctDisplay {
+            background: rgba(0, 123, 167, 0.1) !important;
+            border-color: rgba(0, 123, 167, 0.35) !important;
         }
 
         .admin-skill-pill-tag svg {
@@ -2260,7 +2294,7 @@
     border-radius: 8px;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(0, 242, 254, 0.25);
-    color: var(--text-normal, #e2e8f0);
+    color: var(--text-main, #e2e8f0);
     font-family: var(--font-mono);
     font-size: 0.76rem;
     font-weight: 700;
