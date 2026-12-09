@@ -1507,8 +1507,9 @@ function initProjectNav() {
 
         renderDots();
 
-        // 6. Update Slide Preview
+        // 6. Update Slide Preview (preload active project slides immediately for instant swap)
 
+        preloadProjectSlides(projectId);
         showSlide(0, animate);
 
     }
@@ -1561,6 +1562,9 @@ function initProjectNav() {
                         const img = new Image();
                         img.decoding = 'async';
                         img.src = src;
+                        if (typeof img.decode === 'function') {
+                            img.decode().catch(() => {});
+                        }
                     }
                 });
             });
@@ -1621,7 +1625,7 @@ function initProjectNav() {
             currentCrossfadeOverlay = null;
         }
 
-        // Fast snappy crossfade overlay (80ms smooth opacity transition)
+        // Fast snappy crossfade overlay (50ms smooth opacity transition)
         const overlay = document.createElement('img');
         overlay.className = 'inline-illustration-img laptop-img-crossfade-overlay';
         overlay.alt = targetAlt;
@@ -1633,7 +1637,7 @@ function initProjectNav() {
         overlay.style.objectFit = 'cover';
         overlay.style.opacity = '0';
         overlay.style.zIndex = '3';
-        overlay.style.transition = 'opacity 0.08s ease-out';
+        overlay.style.transition = 'opacity 0.05s ease-out';
         overlay.style.pointerEvents = 'none';
 
         currentCrossfadeOverlay = overlay;
@@ -1655,7 +1659,7 @@ function initProjectNav() {
                     currentCrossfadeOverlay = null;
                     crossfadeTimer = null;
                 }
-            }, 90);
+            }, 55);
         };
 
         overlay.onload = triggerCrossfade;
@@ -1937,6 +1941,7 @@ function initProjectNav() {
 
     window._STUDIO_PROJECTS = window._STUDIO_PROJECTS || STUDIO_PROJECTS;
     window._renderActiveProject = renderActiveProject;
+    window._preloadProjectSlides = preloadProjectSlides;
     window._currentProjectId = currentProjectId;
 
 }
@@ -4251,6 +4256,9 @@ async function initDynamicPortfolioSync(isForced = false) {
                 newStudioProjects[p.id] = p;
             });
             window._STUDIO_PROJECTS = newStudioProjects;
+            if (window._preloadProjectSlides) {
+                window._preloadProjectSlides();
+            }
 
             if (compactGrid) {
                 const projsSig = data.projects.map(p => `${p.id}:${(p.title || '').trim()}:${(p.categoryBadge || '').trim()}`).join(';');

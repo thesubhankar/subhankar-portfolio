@@ -814,10 +814,8 @@ def serve_uploaded_asset(rel_path):
 
     if os.path.exists(abs_path):
         mtype, _ = mimetypes.guess_type(abs_path)
-        resp = send_file(abs_path, mimetype=mtype or "application/octet-stream")
-        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
-        resp.headers["Pragma"] = "no-cache"
-        resp.headers["Expires"] = "0"
+        resp = send_file(abs_path, mimetype=mtype or "application/octet-stream", conditional=True, max_age=31536000)
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return resp
     return "File not found", 404
 

@@ -635,6 +635,66 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
             projSkillsInput.addEventListener('input', updateProjSkillsPreview);
         }
 
+        async function compressImageFileToWebP(file, maxWidth = 1400, maxHeight = 1000, quality = 0.84) {
+            if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
+                return file;
+            }
+            try {
+                let srcBitmap = null;
+                let fallbackImg = null;
+                let w = 0, h = 0;
+
+                if (typeof createImageBitmap === 'function') {
+                    srcBitmap = await createImageBitmap(file);
+                    w = srcBitmap.width;
+                    h = srcBitmap.height;
+                } else {
+                    const objUrl = URL.createObjectURL(file);
+                    try {
+                        fallbackImg = await new Promise((resolve, reject) => {
+                            const im = new Image();
+                            im.onload = () => resolve(im);
+                            im.onerror = reject;
+                            im.src = objUrl;
+                        });
+                        w = fallbackImg.naturalWidth || fallbackImg.width;
+                        h = fallbackImg.naturalHeight || fallbackImg.height;
+                    } finally {
+                        URL.revokeObjectURL(objUrl);
+                    }
+                }
+
+                if (!w || !h) {
+                    if (srcBitmap && srcBitmap.close) srcBitmap.close();
+                    return file;
+                }
+
+                const scale = Math.min(1, maxWidth / w, maxHeight / h);
+                const targetW = Math.max(1, Math.round(w * scale));
+                const targetH = Math.max(1, Math.round(h * scale));
+
+                const canvas = document.createElement('canvas');
+                canvas.width = targetW;
+                canvas.height = targetH;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(srcBitmap || fallbackImg, 0, 0, targetW, targetH);
+
+                if (srcBitmap && srcBitmap.close) srcBitmap.close();
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+                if (!blob || blob.size >= file.size) {
+                    return file;
+                }
+                const baseName = (file.name || 'image').replace(/\.[^.]+$/, '');
+                return new File([blob], baseName + '.webp', { type: 'image/webp', lastModified: Date.now() });
+            } catch (err) {
+                console.warn('WebP compression skipped, using original:', err);
+                return file;
+            }
+        }
+
         function updateProjSkillsPreview() {
             if (!projSkillsInput || !projSkillsLivePills) return;
             const raw = projSkillsInput.value;
@@ -751,20 +811,28 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
         };
 
         if (projImagesInput) {
-            projImagesInput.addEventListener('change', () => {
-                const files = Array.from(projImagesInput.files || []);
-                files.forEach(f => {
-                    const alreadyExists = projectSlideItems.some(i => i.type === 'new' && i.file.name === f.name && i.file.size === f.size);
+            projImagesInput.addEventListener('change', async () => {
+                const rawFiles = Array.from(projImagesInput.files || []);
+                projImagesInput.value = '';
+                if (!rawFiles.length) return;
+
+                if (projImagesNotice) {
+                    projImagesNotice.innerHTML = '⚡ Optimizing images to fast WebP...';
+                    projImagesNotice.style.color = '#0284C7';
+                }
+
+                const optimized = await Promise.all(rawFiles.map(f => compressImageFileToWebP(f, 1400, 1000, 0.84)));
+                optimized.forEach((optFile) => {
+                    const alreadyExists = projectSlideItems.some(i => i.type === 'new' && i.file.name === optFile.name && i.file.size === optFile.size);
                     if (!alreadyExists) {
                         // Prepend newly selected files to FRONT so they become Primary Slide #1 immediately!
                         projectSlideItems.unshift({
                             type: 'new',
-                            file: f,
-                            objectUrl: URL.createObjectURL(f)
+                            file: optFile,
+                            objectUrl: URL.createObjectURL(optFile)
                         });
                     }
                 });
-                projImagesInput.value = '';
                 renderProjImagesPreviews();
             });
         }
@@ -1107,9 +1175,9 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
         window.removeCertImage = window.removeCertFile;
 
         if (certFileInput) {
-            certFileInput.addEventListener('change', () => {
+            certFileInput.addEventListener('change', async () => {
                 if (certFileInput.files && certFileInput.files[0]) {
-                    certSelectedFile = certFileInput.files[0];
+                    certSelectedFile = await compressImageFileToWebP(certFileInput.files[0], 1400, 1000, 0.85);
                 } else {
                     certSelectedFile = null;
                 }
@@ -2042,15 +2110,17 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
 
         const eduDocsInput = document.getElementById('eduDocuments');
         if (eduDocsInput) {
-            eduDocsInput.addEventListener('change', (e) => {
-                const files = Array.from(e.target.files || []);
-                if (files.length === 0) return;
+            eduDocsInput.addEventListener('change', async (e) => {
+                const rawFiles = Array.from(e.target.files || []);
+                eduDocsInput.value = '';
+                if (rawFiles.length === 0) return;
 
-                if (eduDocItems.length + files.length > 5) {
+                if (eduDocItems.length + rawFiles.length > 5) {
                     showNotify('Maximum 5 documents allowed! Only the first remaining slots will be added.', false);
                 }
 
-                files.forEach(f => {
+                const optimizedFiles = await Promise.all(rawFiles.map(f => compressImageFileToWebP(f, 1400, 1200, 0.85)));
+                optimizedFiles.forEach(f => {
                     if (eduDocItems.length >= 5) return;
                     const already = eduDocItems.some(i => i.type === 'new' && i.file.name === f.name && i.file.size === f.size);
                     if (!already) {
@@ -2064,7 +2134,6 @@ let PORTFOLIO_DATA = { projects: [], certificates: [], resume: {}, skills: [], e
                     }
                 });
 
-                eduDocsInput.value = '';
                 renderEduDocsPreviews();
             });
             // Initial call to show empty placeholder
