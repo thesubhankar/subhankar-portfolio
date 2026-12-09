@@ -605,7 +605,7 @@ def save_data(data):
             json_escaped = json.dumps(data, ensure_ascii=False).replace("'", "''")
             new_insert = f"INSERT INTO portfolio_state (id, data, updated_at)\nVALUES ('main', '{json_escaped}'::jsonb, CURRENT_TIMESTAMP)\nON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = CURRENT_TIMESTAMP;"
             pattern = r"INSERT INTO portfolio_state \(id, data, updated_at\)[\s\S]*?ON CONFLICT \(id\) DO UPDATE SET data = EXCLUDED\.data, updated_at = CURRENT_TIMESTAMP;"
-            new_content = re.sub(pattern, new_insert, content)
+            new_content = re.sub(pattern, lambda _m: new_insert, content)
             with open(schema_sql_path, "w", encoding="utf-8") as f:
                 f.write(new_content)
         except Exception as e:
@@ -1144,12 +1144,21 @@ def add_or_update_project():
 def delete_project(proj_id):
     data = load_data()
     target_proj = next((p for p in data.get("projects", []) if p.get("id") == proj_id), None)
+    remaining_projects = [p for p in data.get("projects", []) if p.get("id") != proj_id]
     if target_proj:
-        # Delete all uploaded slide images from disk
+        # Collect image paths still referenced by remaining projects so shared/fallback slides aren't deleted
+        still_used = set()
+        for p in remaining_projects:
+            for s in p.get("slides", []):
+                sp = s.get("webp") or s.get("src")
+                if sp:
+                    still_used.add(sp.replace("\\", "/").strip().lstrip("/"))
         for slide in target_proj.get("slides", []):
             img_path = slide.get("webp") or slide.get("src")
-            delete_upload_file(img_path)
-    data["projects"] = [p for p in data.get("projects", []) if p.get("id") != proj_id]
+            norm_img = (img_path or "").replace("\\", "/").strip().lstrip("/")
+            if norm_img and norm_img not in still_used:
+                delete_upload_file(img_path)
+    data["projects"] = remaining_projects
     save_data(data)
     return jsonify({"success": True, "message": "Project and its uploaded images deleted successfully"})
 

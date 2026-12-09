@@ -1325,162 +1325,6 @@ function initProjectNav() {
 
             ]
 
-        },
-
-        'movie': {
-
-            id: 'movie',
-
-            categoryBadge: 'AI / MACHINE LEARNING',
-
-            categoryTag: 'ml ai data-science',
-
-            title: 'Movie Recommendation System',
-
-            description: 'An intelligent content-based & collaborative filtering recommendation engine utilizing cosine similarity and matrix factorization to deliver hyper-personalized movie suggestions.',
-
-            codeUrl: 'https://github.com/thesubhankar',
-
-            demoUrl: 'https://share.streamlit.io/user/thesubhankar',
-
-            slides: [
-
-                { webp: 'assets/uploads/projects/movie/movie_slide1.webp', alt: 'Movie Recommendation Engine Model Matrix' },
-
-                { webp: 'assets/uploads/projects/movie/movie_slide2.webp', alt: 'TF-IDF Similarity Matrix & SVD Predictions' },
-
-                { webp: 'assets/uploads/projects/movie/movie_slide3.webp', alt: 'Top-N Personalized Recommendations Interface' }
-
-            ],
-
-            skills: [
-
-                { name: 'Python', type: 'python' },
-
-                { name: 'Scikit-learn', type: 'scikit' },
-
-                { name: 'Pandas', type: 'pandas' },
-
-                { name: 'NumPy', type: 'numpy' },
-
-                { name: 'NLP', type: 'nlp' },
-
-                { name: 'Cosine Sim', type: 'cosinesim' },
-
-                { name: 'TF-IDF', type: 'tfidf' },
-
-                { name: 'Streamlit', type: 'streamlit' },
-
-                { name: 'TMDb API', type: 'tmdb' },
-
-                { name: 'GitHub', type: 'github' }
-
-            ]
-
-        },
-
-        'logistics': {
-
-            id: 'logistics',
-
-            categoryBadge: 'DATA ANALYSIS',
-
-            categoryTag: 'data-analysis ai',
-
-            title: 'Logistics Operations & Fleet Telematics Analytics',
-
-            description: 'Enterprise telematics analytics dashboard optimizing fleet fuel efficiency, delivery routing latency, maintenance forecasting, and supply chain telemetry insights.',
-
-            codeUrl: 'https://github.com/thesubhankar',
-
-            demoUrl: 'https://share.streamlit.io/user/thesubhankar',
-
-            slides: [
-
-                { webp: 'assets/uploads/projects/logistics/logistics_slide1.webp', alt: 'Shipment Telematics & 3PL Benchmark Dashboard' },
-
-                { webp: 'assets/uploads/projects/logistics/logistics_slide2.webp', alt: 'Transportation Cost Function OLS Regression Analysis' },
-
-                { webp: 'assets/uploads/projects/logistics/logistics_slide3.webp', alt: 'Regional Corridor Heatmap & Delay Analysis' }
-
-            ],
-
-            skills: [
-
-                { name: 'Python', type: 'python' },
-
-                { name: 'Pandas', type: 'pandas' },
-
-                { name: 'Power BI', type: 'powerbi' },
-
-                { name: 'SQL', type: 'sql' },
-
-                { name: 'Optimization', type: 'optimization' },
-
-                { name: 'Telematics', type: 'telematics' },
-
-                { name: 'Time Series', type: 'timeseries' },
-
-                { name: 'Seaborn', type: 'seaborn' },
-
-                { name: 'Matplotlib', type: 'matplotlib' },
-
-                { name: 'GitHub', type: 'github' }
-
-            ]
-
-        },
-
-        'supply': {
-
-            id: 'supply',
-
-            categoryBadge: 'DATA ANALYSIS / OPTIMIZATION',
-
-            categoryTag: 'data-analysis ai',
-
-            title: 'Supply Chain & Inventory Optimization Analytics',
-
-            description: 'End-to-end inventory health dashboard predicting safety stock levels, supply bottleneck risks, supplier fulfillment performance, and warehousing cost reduction.',
-
-            codeUrl: 'https://github.com/thesubhankar',
-
-            demoUrl: 'https://share.streamlit.io/user/thesubhankar',
-
-            slides: [
-
-                { webp: 'assets/uploads/projects/supplychain/supply_slide1.webp', alt: 'Supply Chain Executive KPI Dashboard' },
-
-                { webp: 'assets/uploads/projects/supplychain/supply_slide2.webp', alt: 'SKU Demand Forecasting & ABC Pareto Analysis' },
-
-                { webp: 'assets/uploads/projects/supplychain/supply_slide3.webp', alt: 'Multi-Echelon Freight Routing Optimizer' }
-
-            ],
-
-            skills: [
-
-                { name: 'Python', type: 'python' },
-
-                { name: 'Pandas', type: 'pandas' },
-
-                { name: 'NumPy', type: 'numpy' },
-
-                { name: 'SciPy', type: 'scipy' },
-
-                { name: 'Forecasting', type: 'forecasting' },
-
-                { name: 'Optimization', type: 'optimization' },
-
-                { name: 'SQL', type: 'sql' },
-
-                { name: 'Matplotlib', type: 'matplotlib' },
-
-                { name: 'Seaborn', type: 'seaborn' },
-
-                { name: 'GitHub', type: 'github' }
-
-            ]
-
         }
 
     };
@@ -2084,9 +1928,10 @@ function initProjectNav() {
 
     });
 
-    // Initial State: Render flagship project preview (Thiranex)
+    // Initial State: Render first available project preview cleanly
 
-    renderActiveProject('thiranex', false);
+    const firstProjId = Object.keys(STUDIO_PROJECTS)[0] || 'thiranex';
+    renderActiveProject(firstProjId, false);
 
     showSlide(0, false);
 
